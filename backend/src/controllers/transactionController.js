@@ -1,14 +1,21 @@
 const db = require('../config/db');
 
+const { validasiTransaksi } = require('../utils/validasiTransaksi');
+
+// Kolom yang dikirim ke frontend. Tanggal diformat di SQL (bukan lewat objek Date) supaya
+// tidak bergeser oleh zona waktu server, dan nomor memakai id.
+const KOLOM = `id AS nomor, DATE_FORMAT(tanggal, '%Y-%m-%d') AS tanggal, jam, pesan_asli, keterangan,
+  kategori, jenis, nominal, uang_dari, dipakai_untuk, metode_bayar, status, bacaan_bot`;
+
+const rapikan = (row) => ({ ...row, nominal: Number(row.nominal) });
+
 // 1. Mengambil semua data transaksi (untuk halaman Riwayat)
 exports.getAllTransactions = async (req, res) => {
   try {
-    const [rows] = await db.query(
-      'SELECT * FROM transactions ORDER BY tanggal DESC, jam DESC'
-    );
+    const [rows] = await db.query(`SELECT ${KOLOM} FROM transactions ORDER BY tanggal DESC, jam DESC`);
     return res.status(200).json({
       status: 'success',
-      data: rows,
+      data: rows.map(rapikan),
     });
   } catch (error) {
     console.error('Error fetching transactions:', error);
@@ -22,61 +29,23 @@ exports.getAllTransactions = async (req, res) => {
 // 2. Menambah transaksi baru (POST /api/transactions)
 exports.createTransaction = async (req, res) => {
   try {
-    const {
-      tanggal,
-      jam,
-      jenis,
-      nominal,
-      kategori,
-      uang_dari,
-      dipakai_untuk,
-      status,
-      keterangan,
-    } = req.body;
-
-    // Validasi input wajib
-    if (!tanggal || !jam || !jenis || !nominal || !kategori || !uang_dari || !dipakai_untuk) {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Semua kolom utama transaksi wajib diisi!',
-      });
+    const hasil = validasiTransaksi(req.body);
+    if (hasil.error) {
+      return res.status(400).json({ status: 'error', message: hasil.error });
     }
+    const t = hasil.nilai;
 
-    const query = `
-      INSERT INTO transactions 
-      (tanggal, jam, jenis, nominal, kategori, uang_dari, dipakai_untuk, status, keterangan) 
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `;
-
-    const values = [
-      tanggal,
-      jam,
-      jenis,
-      Number(nominal),
-      kategori,
-      uang_dari,
-      dipakai_untuk,
-      status || 'tercatat',
-      keterangan || '',
-    ];
-
-    const [result] = await db.query(query, values);
+    const [result] = await db.query(
+      `INSERT INTO transactions
+        (tanggal, jam, pesan_asli, keterangan, kategori, jenis, nominal, uang_dari, dipakai_untuk, metode_bayar, status, bacaan_bot)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [t.tanggal, t.jam, t.pesan_asli, t.keterangan, t.kategori, t.jenis, t.nominal, t.uang_dari, t.dipakai_untuk, t.metode_bayar, t.status, t.bacaan_bot]
+    );
 
     return res.status(201).json({
       status: 'success',
       message: 'Transaksi berhasil ditambahkan',
-      data: {
-        id: result.insertId,
-        tanggal,
-        jam,
-        jenis,
-        nominal: Number(nominal),
-        kategori,
-        uang_dari,
-        dipakai_untuk,
-        status: status || 'tercatat',
-        keterangan: keterangan || '',
-      },
+      data: { nomor: result.insertId, ...t },
     });
   } catch (error) {
     console.error('Error creating transaction:', error);
