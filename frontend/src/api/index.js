@@ -37,7 +37,7 @@ async function jalankan(fn) {
 }
 
 /** Bulan yang bisa dipilih di Dashboard. */
-export const BULAN_PILIHAN = ['2026-11', '2026-10']
+export const BULAN_PILIHAN = ['2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06']
 
 /** Ringkasan satu bulan untuk Dashboard. */
 export const getDashboard = (bulan) =>
