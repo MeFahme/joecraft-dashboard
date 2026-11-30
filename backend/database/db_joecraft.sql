@@ -76,3 +76,15 @@ INSERT INTO `transactions` (`id`, `tanggal`, `jam`, `pesan_asli`, `keterangan`, 
 /*!40014 SET FOREIGN_KEY_CHECKS=IFNULL(@OLD_FOREIGN_KEY_CHECKS, 1) */;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40111 SET SQL_NOTES=IFNULL(@OLD_SQL_NOTES, 1) */;
+
+
+-- Akun yang boleh masuk ke dashboard. Dibuat dengan: node scripts/buat_pengguna.js email "Nama"
+CREATE TABLE IF NOT EXISTS `pengguna` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `email` varchar(150) NOT NULL,
+  `nama` varchar(100) NOT NULL DEFAULT '',
+  `password_hash` varchar(100) NOT NULL,
+  `dibuat_pada` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

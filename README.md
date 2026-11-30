@@ -54,7 +54,19 @@ cd backend
 npm install
 ```
 
-Buat file `backend/.env` (lihat `backend/.env.example`), lalu:
+Buat file `backend/.env` dari `backend/.env.example`. Isi `JWT_SECRET` dengan teks acak minimal 32 karakter (server menolak start kalau kosong). Buat dengan:
+
+```
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Buat akun untuk masuk ke dashboard (kata sandi diketik di terminal, disimpan sebagai hash):
+
+```
+node scripts/buat_pengguna.js email@contoh.com "Nama Pengguna"
+```
+
+Perintah yang sama dipakai untuk **mengganti kata sandi** kalau emailnya sudah ada. Lalu jalankan server:
 
 ```
 npm start
@@ -77,7 +89,7 @@ npm run dev
 
 Buka alamat yang tampil (biasanya `http://localhost:5173`).
 
-Kalau `VITE_API_URL` dikosongkan, frontend memakai **data contoh** (`frontend/src/data/contoh.js`) tanpa backend, dan badge "Data contoh" tampil. Di mode ini kondisi khusus bisa dicoba lewat alamat `?simulasi=memuat`, `?simulasi=error`, `?simulasi=kosong`, atau `?simulasi=normal`.
+Kalau `VITE_API_URL` dikosongkan, frontend memakai **data contoh** (`frontend/src/data/contoh.js`) tanpa backend, dan badge "Data contoh" tampil. Di mode ini login menerima email apa pun. Di mode ini kondisi khusus bisa dicoba lewat alamat `?simulasi=memuat`, `?simulasi=error`, `?simulasi=kosong`, atau `?simulasi=normal`.
 
 ## Variabel lingkungan
 
@@ -85,15 +97,22 @@ Kalau `VITE_API_URL` dikosongkan, frontend memakai **data contoh** (`frontend/sr
 |---|---|---|
 | `backend/.env` | `PORT` | Port server (default 5000) |
 | | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Koneksi MySQL |
+| | `JWT_SECRET` | Wajib, minimal 32 karakter acak untuk menandatangani token login |
+| | `JWT_EXPIRES` | Lama sesi login (default `8h`) |
+| | `CORS_ORIGIN` | Alamat frontend yang boleh memanggil API, pisahkan dengan koma (default `http://localhost:5173`) |
+| | `BOT_API_KEY` | Opsional. Kunci untuk bot WhatsApp mengirim transaksi lewat header `x-api-key` |
 | `frontend/.env` | `VITE_API_URL` | Alamat API, mis. `http://localhost:5000/api`. Kosong = data contoh |
 
 File `.env` tidak masuk ke Git. Jangan menyimpan kata sandi atau kunci di dalam repo.
 
 ## API
 
+Semua alamat selain `/api/health` dan `/api/login` butuh header `Authorization: Bearer <token>` dari login. Bot WhatsApp bisa memakai `x-api-key` (sesuai `BOT_API_KEY`), tetapi hanya untuk `POST /api/transactions`.
+
 | Metode | Alamat | Fungsi |
 |---|---|---|
 | GET | `/api/health` | Cek server |
+| POST | `/api/login` | Masuk dengan `{ email, password }`, mengembalikan token. Dibatasi 5 kali gagal per 15 menit per IP |
 | GET | `/api/summary?bulan=YYYY-MM` | Ringkasan satu bulan untuk Dashboard |
 | GET | `/api/transactions` | Semua transaksi, terbaru di atas |
 | POST | `/api/transactions` | Tambah transaksi (divalidasi) |
@@ -115,12 +134,13 @@ File `.env` tidak masuk ke Git. Jangan menyimpan kata sandi atau kunci di dalam 
 Sudah ada:
 - Tampilan Dashboard, Riwayat, Estimasi, Login, dan Lupa kata sandi (desktop)
 - Backend dengan MySQL, tersambung ke frontend lewat `VITE_API_URL`
+- Login sungguhan: akun di tabel `pengguna` (kata sandi di-hash dengan bcrypt), token JWT, semua API terlindungi, CORS dibatasi, pembatas percobaan login
 - Forecast dasar (rata-rata bergerak dan daftar kebutuhan bahan), siap diganti hasil model tim DS
 - Data contoh dari dataset mockup tim
 
 Belum ada:
-- **Login sungguhan.** Login di frontend masih tiruan dan backend belum punya autentikasi. Jangan dipublikasikan sebelum ini selesai.
-- Pembatasan CORS (saat ini terbuka untuk semua asal)
+- Atur ulang kata sandi otomatis lewat email. Untuk sekarang kata sandi baru dibuat tim pengembang dengan `scripts/buat_pengguna.js`
+- HTTPS. Sebelum dipublikasikan, pasang backend di belakang HTTPS agar token dan kata sandi tidak terkirim polos
 - Sambungan ke bot WhatsApp dan model prediksi final
 - Tampilan responsif untuk HP
 - Deploy
