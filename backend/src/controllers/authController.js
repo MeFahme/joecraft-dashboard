@@ -38,3 +38,34 @@ exports.login = async (req, res) => {
     return res.status(500).json({ status: 'error', message: 'Terjadi kesalahan pada server' });
   }
 };
+
+// PUT /api/password  { passwordLama, passwordBaru }  (butuh login)
+exports.gantiPassword = async (req, res) => {
+  try {
+    const lama = String(req.body?.passwordLama ?? '');
+    const baru = String(req.body?.passwordBaru ?? '');
+    if (!lama || !baru) {
+      return res.status(400).json({ status: 'error', message: 'Isi kata sandi lama dan kata sandi baru.' });
+    }
+    if (baru.length < 8) {
+      return res.status(400).json({ status: 'error', message: 'Kata sandi baru minimal 8 karakter.' });
+    }
+    if (baru === lama) {
+      return res.status(400).json({ status: 'error', message: 'Kata sandi baru harus berbeda dari yang lama.' });
+    }
+
+    const [rows] = await db.query('SELECT id, password_hash FROM pengguna WHERE id = ? LIMIT 1', [req.pengguna.sub]);
+    const pengguna = rows[0];
+    if (!pengguna || !(await bcrypt.compare(lama, pengguna.password_hash))) {
+      batasLogin.catatGagal(req.ip);
+      return res.status(400).json({ status: 'error', message: 'Kata sandi lama salah.' });
+    }
+
+    await db.query('UPDATE pengguna SET password_hash = ? WHERE id = ?', [await bcrypt.hash(baru, 12), pengguna.id]);
+    batasLogin.hapus(req.ip);
+    return res.status(200).json({ status: 'success', message: 'Kata sandi berhasil diganti.' });
+  } catch (error) {
+    console.error('Error ganti password:', error);
+    return res.status(500).json({ status: 'error', message: 'Terjadi kesalahan pada server' });
+  }
+};

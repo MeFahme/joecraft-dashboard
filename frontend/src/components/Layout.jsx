@@ -5,6 +5,7 @@ const MENU = [
   { ke: '/', label: 'Dashboard', ujung: true },
   { ke: '/riwayat', label: 'Riwayat' },
   { ke: '/estimasi', label: 'Estimasi bulan depan' },
+  { ke: '/pengaturan', label: 'Pengaturan akun' },
 ]
 
 export default function Layout() {

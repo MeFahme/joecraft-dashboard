@@ -99,6 +99,12 @@ export async function login(email, sandi) {
   return panggil('/login', { method: 'POST', body: JSON.stringify({ email, password: sandi }) })
 }
 
+/** Ganti kata sandi pengguna yang sedang masuk. Hanya bisa dengan backend. */
+export async function gantiSandi(passwordLama, passwordBaru) {
+  if (PAKAI_DATA_CONTOH) throw new Error('Mode data contoh tidak tersambung ke backend, kata sandi tidak diubah.')
+  await panggil('/password', { method: 'PUT', body: JSON.stringify({ passwordLama, passwordBaru }) })
+}
+
 /** Ringkasan satu bulan untuk Dashboard. */
 export const getDashboard = (bulan) =>
   PAKAI_DATA_CONTOH

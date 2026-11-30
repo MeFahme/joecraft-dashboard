@@ -18,6 +18,7 @@ Owner kirim pesan WhatsApp  →  Bot (tim AI) mengubah pesan jadi transaksi
 | **Dashboard** | Saldo kas bisnis, pemasukan, pengeluaran bisnis, dana tercampur, arus kas per minggu, pengeluaran per kategori, transaksi terbaru, pesan terakhir ke bot |
 | **Riwayat** | Semua transaksi dengan filter, halaman, dan unduh CSV (semua baris sesuai filter) |
 | **Estimasi** | Perkiraan pengeluaran bulan depan, kisaran, rincian per kategori, tren harga bahan, dan daftar belanja |
+| **Pengaturan akun** | Ganti kata sandi sendiri (kata sandi lama dan baru) |
 | **Login** | Masuk untuk owner, termasuk halaman lupa kata sandi |
 
 ## Teknologi
@@ -66,7 +67,7 @@ Buat akun untuk masuk ke dashboard (kata sandi diketik di terminal, disimpan seb
 node scripts/buat_pengguna.js email@contoh.com "Nama Pengguna"
 ```
 
-Perintah yang sama dipakai untuk **mengganti kata sandi** kalau emailnya sudah ada. Lalu jalankan server:
+Setelah masuk, kata sandi bisa diganti sendiri di halaman **Pengaturan akun**. Kalau lupa, perintah yang sama dipakai untuk **mengatur ulang** kata sandi (kalau emailnya sudah ada). Lalu jalankan server:
 
 ```
 npm start
@@ -112,6 +113,7 @@ Semua alamat selain `/api/health` dan `/api/login` butuh header `Authorization: 
 | Metode | Alamat | Fungsi |
 |---|---|---|
 | GET | `/api/health` | Cek server |
+| PUT | `/api/password` | Ganti kata sandi pengguna yang sedang masuk (`{ passwordLama, passwordBaru }`) |
 | POST | `/api/login` | Masuk dengan `{ email, password }`, mengembalikan token. Dibatasi 5 kali gagal per 15 menit per IP |
 | GET | `/api/summary?bulan=YYYY-MM` | Ringkasan satu bulan untuk Dashboard |
 | GET | `/api/transactions` | Semua transaksi, terbaru di atas |
@@ -139,7 +141,7 @@ Sudah ada:
 - Data contoh dari dataset mockup tim
 
 Belum ada:
-- Atur ulang kata sandi otomatis lewat email. Untuk sekarang kata sandi baru dibuat tim pengembang dengan `scripts/buat_pengguna.js`
+- Atur ulang kata sandi otomatis lewat email. Kalau lupa, kata sandi baru dibuat tim pengembang dengan `scripts/buat_pengguna.js`
 - HTTPS. Sebelum dipublikasikan, pasang backend di belakang HTTPS agar token dan kata sandi tidak terkirim polos
 - Sambungan ke bot WhatsApp dan model prediksi final
 - Tampilan responsif untuk HP
