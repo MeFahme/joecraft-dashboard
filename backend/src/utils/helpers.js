@@ -10,23 +10,22 @@ function hariTerakhirBulan(bulanStr) {
 }
 
 /**
- * Menambahkan sejumlah hari ke sebuah string tanggal
+ * Menambahkan sejumlah hari ke sebuah string tanggal (dihitung dengan UTC, aman dari zona waktu server)
  */
 function tambahHari(tanggalStr, jumlahHari) {
-  const d = new Date(tanggalStr);
-  d.setDate(d.getDate() + jumlahHari);
-  return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+  const [y, m, d] = tanggalStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + jumlahHari);
+  return dt.toISOString().slice(0, 10);
 }
 
 /**
- * Mencari hari Senin pada minggu dari suatu tanggal
+ * Mencari hari Senin pada minggu dari suatu tanggal (minggu Senin sampai Minggu)
  */
 function seninMinggu(tanggalStr) {
-  const d = new Date(tanggalStr);
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-  const senin = new Date(d.setDate(diff));
-  return senin.toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+  const [y, m, d] = tanggalStr.split('-').map(Number);
+  const hariKe = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // Senin = 0
+  return tambahHari(tanggalStr, -hariKe);
 }
 
 /**

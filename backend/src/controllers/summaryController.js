@@ -8,7 +8,6 @@ const {
   tanggalPendek,
   tanggalJam,
   waktuSekarangWITA,
-  formatBarisTransaksi,
 } = require('../utils/helpers');
 
 const tercatat = (t) => t.status === 'tercatat';
@@ -33,8 +32,13 @@ exports.getSummary = async (req, res) => {
       return res.status(400).json({ status: 'error', message: 'Parameter bulan wajib diisi (YYYY-MM)' });
     }
 
-    const [rows] = await db.query('SELECT * FROM transactions');
-    const semua = rows.map(formatBarisTransaksi);
+    // Tanggal diformat di SQL supaya tidak bergeser oleh zona waktu server.
+    const [rows] = await db.query(
+      `SELECT id AS nomor, DATE_FORMAT(tanggal, '%Y-%m-%d') AS tanggal, jam, pesan_asli, keterangan,
+              kategori, jenis, nominal, uang_dari, dipakai_untuk, metode_bayar, status, bacaan_bot
+         FROM transactions`
+    );
+    const semua = rows.map((r) => ({ ...r, nominal: Number(r.nominal) }));
 
     const [cfgRows] = await db.query('SELECT saldo_awal FROM konfigurasi WHERE id = 1');
     const saldoAwal = cfgRows.length > 0 ? Number(cfgRows[0].saldo_awal) : 2780000;
