@@ -1,6 +1,5 @@
 const db = require('../config/db');
 
-const { validasiTransaksi } = require('../utils/validasiTransaksi');
 
 // Kolom yang dikirim ke frontend. Tanggal diformat di SQL (bukan lewat objek Date) supaya
 // tidak bergeser oleh zona waktu server, dan nomor memakai id.
@@ -29,11 +28,8 @@ exports.getAllTransactions = async (req, res) => {
 // 2. Menambah transaksi baru (POST /api/transactions)
 exports.createTransaction = async (req, res) => {
   try {
-    const hasil = validasiTransaksi(req.body);
-    if (hasil.error) {
-      return res.status(400).json({ status: 'error', message: hasil.error });
-    }
-    const t = hasil.nilai;
+    // req.body sudah divalidasi dan dirapikan oleh middleware (validation/skema.js).
+    const t = { uang_dari: null, dipakai_untuk: null, ...req.body };
 
     const [result] = await db.query(
       `INSERT INTO transactions
@@ -60,7 +56,8 @@ exports.createTransaction = async (req, res) => {
 exports.updateTransaction = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, nominal, kategori, uang_dari, dipakai_untuk, keterangan } = req.body;
+    // Kolom yang tidak dikirim berisi null, sehingga COALESCE mempertahankan nilai lama.
+    const { status = null, nominal = null, kategori = null, uang_dari = null, dipakai_untuk = null, keterangan = null } = req.body;
 
     const query = `
       UPDATE transactions 

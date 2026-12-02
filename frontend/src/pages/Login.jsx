@@ -31,7 +31,7 @@ export default function Login() {
       masuk({ email: hasil.email, token: hasil.token }, ingat)
       navigate('/')
     } catch (error) {
-      setPesan(error.message === 'Failed to fetch' ? 'Tidak bisa terhubung ke server. Coba lagi dalam beberapa saat.' : error.message)
+      setPesan(error.message)
       setMengirim(false)
     }
   }

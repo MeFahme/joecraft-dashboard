@@ -9,11 +9,8 @@ const HASH_PALSU = bcrypt.hashSync('bukan-kata-sandi-sungguhan', 10);
 // POST /api/login  { email, password }  ->  { token, email, nama }
 exports.login = async (req, res) => {
   try {
-    const email = String(req.body?.email ?? '').trim().toLowerCase();
-    const sandi = String(req.body?.password ?? '');
-    if (!email || !sandi) {
-      return res.status(400).json({ status: 'error', message: 'Isi email dan kata sandi terlebih dahulu.' });
-    }
+    // Sudah divalidasi dan dirapikan (email huruf kecil) oleh middleware.
+    const { email, password: sandi } = req.body;
 
     const [rows] = await db.query('SELECT id, email, nama, password_hash FROM pengguna WHERE email = ? LIMIT 1', [email]);
     const pengguna = rows[0];
@@ -42,17 +39,7 @@ exports.login = async (req, res) => {
 // PUT /api/password  { passwordLama, passwordBaru }  (butuh login)
 exports.gantiPassword = async (req, res) => {
   try {
-    const lama = String(req.body?.passwordLama ?? '');
-    const baru = String(req.body?.passwordBaru ?? '');
-    if (!lama || !baru) {
-      return res.status(400).json({ status: 'error', message: 'Isi kata sandi lama dan kata sandi baru.' });
-    }
-    if (baru.length < 8) {
-      return res.status(400).json({ status: 'error', message: 'Kata sandi baru minimal 8 karakter.' });
-    }
-    if (baru === lama) {
-      return res.status(400).json({ status: 'error', message: 'Kata sandi baru harus berbeda dari yang lama.' });
-    }
+    const { passwordLama: lama, passwordBaru: baru } = req.body; // sudah divalidasi oleh middleware
 
     const [rows] = await db.query('SELECT id, password_hash FROM pengguna WHERE id = ? LIMIT 1', [req.pengguna.sub]);
     const pengguna = rows[0];

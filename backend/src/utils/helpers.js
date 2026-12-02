@@ -80,7 +80,10 @@ function tanggalJam(tanggal, jam) {
  */
 function waktuSekarangWITA() {
   const now = new Date();
-  const tanggal = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+  // TANGGAL_ACUAN (YYYY-MM-DD) di .env menggantikan "hari ini", dipakai untuk demo dengan data mockup yang berhenti di 9 Nov 2026.
+  // Kosongkan untuk memakai tanggal sebenarnya.
+  const acuan = /^\d{4}-\d{2}-\d{2}$/.test(process.env.TANGGAL_ACUAN ?? '') ? process.env.TANGGAL_ACUAN : null;
+  const tanggal = acuan ?? now.toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
   const jam = now.toLocaleTimeString('en-GB', {
     timeZone: 'Asia/Makassar',
     hour: '2-digit',

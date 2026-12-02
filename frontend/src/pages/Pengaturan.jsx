@@ -28,7 +28,7 @@ export default function Pengaturan() {
       setUlang('')
       setPesan({ jenis: 'ok', teks: 'Kata sandi berhasil diganti. Gunakan kata sandi baru saat masuk berikutnya.' })
     } catch (error) {
-      setPesan({ jenis: 'salah', teks: error.message === 'Failed to fetch' ? 'Tidak bisa terhubung ke server.' : error.message })
+      setPesan({ jenis: 'salah', teks: error.message })
     } finally {
       setMengirim(false)
     }

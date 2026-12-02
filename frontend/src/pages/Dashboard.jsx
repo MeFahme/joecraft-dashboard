@@ -20,7 +20,7 @@ function KerangkaDashboard() {
   return (
     <>
       <KondisiMemuat />
-      <section className="grid grid-cols-4 gap-4">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <Kartu key={i} className="flex flex-col gap-3 p-[18px]">
             <Kerangka className="h-3.5 w-[110px]" />
@@ -29,8 +29,8 @@ function KerangkaDashboard() {
           </Kartu>
         ))}
       </section>
-      <section className="grid grid-cols-3 gap-4">
-        <Kartu className="col-span-2 p-5">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Kartu className="lg:col-span-2 p-5">
           <Kerangka className="h-[18px] w-[180px]" />
           <div className="mt-[18px] flex h-[200px] items-end gap-9 border-b border-garis-tebal px-6">
             {[60, 110, 80, 150, 100, 130].map((h, i) => (
@@ -52,12 +52,12 @@ function KerangkaDashboard() {
           </div>
         </Kartu>
       </section>
-      <section className="grid grid-cols-3 gap-4">
-        <Kartu className="col-span-2 p-5">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Kartu className="lg:col-span-2 p-5">
           <Kerangka className="h-[18px] w-[170px]" />
           <div className="mt-3">
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex gap-[18px] border-b border-garis-tipis py-3">
+              <div key={i} className="flex gap-[18px] overflow-hidden border-b border-garis-tipis py-3">
                 <Kerangka className="h-3.5 w-[60px]" />
                 <Kerangka className="h-3.5 w-[170px]" />
                 <Kerangka className="h-3.5 w-[90px]" />
@@ -90,14 +90,14 @@ export default function Dashboard() {
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="max-w-[600px]">
-          <h1 className="m-0 text-[26px] font-bold">Dashboard</h1>
+          <h1 className="m-0 text-[22px] font-bold md:text-[26px]">Dashboard</h1>
           <p className="mb-0 mt-1 text-sm text-teks-redup">
             {data && !data.kosong
               ? `Ringkasan keuangan ${data.periodeLabel}. Transaksi berstatus Perlu dicek belum dihitung di kartu dan grafik.`
               : 'Ringkasan keuangan bulan ini.'}
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <label htmlFor="bulan" className="text-sm text-teks-redup">
             Bulan
           </label>
@@ -132,7 +132,7 @@ export default function Dashboard() {
 
       {data && !data.kosong && (
         <>
-          <section className="grid grid-cols-4 gap-4">
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Kartu className="p-[18px]">
               <div className="text-sm text-teks-redup">Saldo kas bisnis</div>
               <div className="mt-1.5 text-[26px] font-bold">{rupiah(data.saldoKas)}</div>
@@ -158,8 +158,8 @@ export default function Dashboard() {
             </Link>
           </section>
 
-          <section className="grid grid-cols-3 gap-4">
-            <Kartu className="col-span-2 min-w-0 p-5">
+          <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <Kartu className="lg:col-span-2 min-w-0 p-5">
               <div className="flex items-baseline justify-between">
                 <h2 className="m-0 text-[17px] font-bold">Arus kas per minggu</h2>
                 <Legenda item={LEGENDA_ARUS_KAS} />
@@ -174,15 +174,43 @@ export default function Dashboard() {
             </Kartu>
           </section>
 
-          <section className="grid grid-cols-3 gap-4">
-            <Kartu className="col-span-2 min-w-0 p-5">
+          <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <Kartu className="lg:col-span-2 min-w-0 p-5">
               <div className="flex items-baseline justify-between">
                 <h2 className="m-0 text-[17px] font-bold">Transaksi terbaru</h2>
                 <Link to="/riwayat" className="text-sm font-semibold text-merek hover:text-merek-tautan">
                   Lihat semua
                 </Link>
               </div>
-              <div className="mt-3 overflow-x-auto">
+              <ul className="m-0 mt-2 list-none p-0 md:hidden">
+                {data.terbaru.map((t) => (
+                  <li key={t.nomor} className="flex flex-col gap-1.5 border-b border-garis-tipis py-3 last:border-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-sm font-semibold leading-snug">
+                        {t.keterangan}
+                        {t.status === 'perlu_dicek' && <PilStatus status="perlu_dicek" className="ml-1.5" />}
+                      </span>
+                      <span className="text-sm font-semibold">
+                        <Nominal transaksi={t} />
+                      </span>
+                    </div>
+                    <div className="text-[13px] text-teks-redup">
+                      {tanggalPendek(t.tanggal)} &middot; {t.kategori}
+                    </div>
+                    {t.jenis === 'keluar' && (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+                        <span>
+                          Uang dari: <UangDari nilai={t.uang_dari} />
+                        </span>
+                        <span>
+                          Untuk: <DipakaiUntuk nilai={t.dipakai_untuk} />
+                        </span>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-3 hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[580px] border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-garis text-left text-teks-redup">

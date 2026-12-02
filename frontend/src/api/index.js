@@ -1,5 +1,5 @@
 // Lapisan data. Dua mode, dipilih lewat VITE_API_URL:
-//   - Diisi (mis. http://localhost:5000/api): data diambil dari backend (/summary, /transactions, /forecast).
+//   - Diisi (mis. http://localhost:5000/api/v1): data diambil dari backend (/summary, /transactions, /forecast).
 //   - Kosong: memakai data contoh di src/data/contoh.js, tanpa backend.
 // Halaman-halaman tidak perlu tahu mode yang dipakai.
 //
@@ -10,6 +10,7 @@
 //   ?simulasi=normal   kembali normal
 // Pilihannya diingat selama tab terbuka.
 
+import axios from 'axios'
 import { bacaToken, hapusSesi } from './sesi'
 import { konfigurasi, prediksi, transaksi } from '../data/contoh'
 import { hitungRingkasan, urutkanTerbaru } from './hitung'
@@ -59,33 +60,51 @@ function daftarBulan(acuan) {
 }
 
 /** Bulan yang bisa dipilih di Dashboard. */
-export const BULAN_PILIHAN = daftarBulan(PAKAI_DATA_CONTOH ? konfigurasi.tanggal_acuan : hariIniWITA())
+// VITE_TANGGAL_ACUAN (YYYY-MM-DD) hanya untuk demo dengan data mockup, samakan dengan TANGGAL_ACUAN di backend.
+const ACUAN_DEMO = /^\d{4}-\d{2}-\d{2}$/.test(import.meta.env.VITE_TANGGAL_ACUAN ?? '') ? import.meta.env.VITE_TANGGAL_ACUAN : null
+export const BULAN_PILIHAN = daftarBulan(PAKAI_DATA_CONTOH ? konfigurasi.tanggal_acuan : (ACUAN_DEMO ?? hariIniWITA()))
 
 /** Dipanggil saat backend menolak token (sesi habis atau tidak sah): hapus sesi dan beri tahu aplikasi. */
 export const PERISTIWA_SESI_HABIS = 'jc-sesi-habis'
 
-/** Panggilan ke backend. Gagal (jaringan, status bukan 2xx, atau status error) menjadi Error. */
-async function panggil(jalur, opsi = {}) {
+/** Klien HTTP untuk backend. Token login dilampirkan otomatis. */
+const klien = axios.create({ baseURL: API_URL, timeout: 15000 })
+
+klien.interceptors.request.use((konfig) => {
   const token = bacaToken()
-  const respons = await fetch(`${API_URL}${jalur}`, {
-    ...opsi,
-    headers: { ...(opsi.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-  })
-  let isi = null
-  try {
-    isi = await respons.json()
-  } catch {
-    // isi bukan JSON, ditangani di bawah
-  }
-  if (!respons.ok || !isi || isi.status !== 'success') {
+  if (token) konfig.headers.Authorization = `Bearer ${token}`
+  return konfig
+})
+
+klien.interceptors.response.use(
+  (respons) => respons,
+  (galat) => {
     // 401 dari rute selain /login berarti sesi habis. Di /login artinya email atau kata sandi salah.
-    if (respons.status === 401 && jalur !== '/login') {
+    if (galat.response?.status === 401 && !galat.config?.url?.endsWith('/login')) {
       hapusSesi()
       window.dispatchEvent(new Event(PERISTIWA_SESI_HABIS))
     }
-    throw new Error(isi?.message ?? `Backend menjawab ${respons.status}`)
+    return Promise.reject(galat)
+  },
+)
+
+/** Pesan galat yang bisa langsung ditampilkan ke pengguna. */
+function pesanGalat(galat) {
+  if (!axios.isAxiosError(galat)) return galat.message
+  if (galat.response) return galat.response.data?.message ?? `Backend menjawab ${galat.response.status}`
+  if (galat.code === 'ECONNABORTED') return 'Server terlalu lama menjawab. Coba lagi dalam beberapa saat.'
+  return 'Tidak bisa terhubung ke server. Coba lagi dalam beberapa saat.'
+}
+
+/** Panggilan ke backend. Gagal (jaringan, status bukan 2xx, atau status error) menjadi Error. */
+async function panggil(jalur, { method = 'get', data } = {}) {
+  try {
+    const { data: isi } = await klien.request({ url: jalur, method, data })
+    if (isi?.status !== 'success') throw new Error(isi?.message ?? 'Jawaban backend tidak dikenali')
+    return isi.data
+  } catch (galat) {
+    throw new Error(pesanGalat(galat), { cause: galat })
   }
-  return isi.data
 }
 
 const ambil = (jalur) => panggil(jalur)
@@ -96,13 +115,13 @@ const ambil = (jalur) => panggil(jalur)
  */
 export async function login(email, sandi) {
   if (PAKAI_DATA_CONTOH) return { email, nama: '', token: null }
-  return panggil('/login', { method: 'POST', body: JSON.stringify({ email, password: sandi }) })
+  return panggil('/login', { method: 'post', data: { email, password: sandi } })
 }
 
 /** Ganti kata sandi pengguna yang sedang masuk. Hanya bisa dengan backend. */
 export async function gantiSandi(passwordLama, passwordBaru) {
   if (PAKAI_DATA_CONTOH) throw new Error('Mode data contoh tidak tersambung ke backend, kata sandi tidak diubah.')
-  await panggil('/password', { method: 'PUT', body: JSON.stringify({ passwordLama, passwordBaru }) })
+  await panggil('/password', { method: 'put', data: { passwordLama, passwordBaru } })
 }
 
 /** Ringkasan satu bulan untuk Dashboard. */

@@ -62,7 +62,7 @@ export function ArusKasMingguan({ data }) {
 
 export function DonatKategori({ data }) {
   return (
-    <div className="mt-[18px] flex items-center gap-4">
+    <div className="mt-[18px] flex flex-wrap items-center gap-4">
       <PieChart width={112} height={112} role="img" aria-label="Pengeluaran per kategori">
         <Pie
           data={data}
@@ -118,7 +118,7 @@ function BatangBulanan(props) {
 function TickBulan({ x, y, payload }) {
   const [baris1, sisa] = payload.value.split(' (')
   const estimasi = sisa?.startsWith('estimasi')
-  const gaya = { fontSize: 13, fill: estimasi ? '#1A1A1A' : '#5C5C5C', fontWeight: estimasi ? 700 : 400 }
+  const gaya = { fontSize: window.innerWidth < 480 ? 11 : 13, fill: estimasi ? '#1A1A1A' : '#5C5C5C', fontWeight: estimasi ? 700 : 400 }
   return (
     <g transform={`translate(${x},${y})`}>
       <text textAnchor="middle" y={16} {...gaya}>
@@ -126,7 +126,7 @@ function TickBulan({ x, y, payload }) {
       </text>
       {sisa && (
         <text textAnchor="middle" y={32} {...gaya}>
-          {`(${sisa}`}
+          {window.innerWidth < 480 ? `(${estimasi ? 'est.' : 'jalan'})` : `(${sisa}`}
         </text>
       )}
     </g>
