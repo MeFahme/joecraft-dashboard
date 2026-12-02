@@ -1,0 +1,197 @@
+{
+  "bulan": "2026-12",
+  "total": 8400000,
+  "rendah": 7550000,
+  "tinggi": 9250000,
+  "jumlah_bulan_data": 5,
+  "realisasi": [
+    {
+      "bulan": "Jun",
+      "nilai": 6900000
+    },
+    {
+      "bulan": "Jul",
+      "nilai": 7300000
+    },
+    {
+      "bulan": "Agu",
+      "nilai": 7600000
+    },
+    {
+      "bulan": "Sep",
+      "nilai": 8200000
+    },
+    {
+      "bulan": "Okt",
+      "nilai": 7900000
+    }
+  ],
+  "harga": {
+    "Benang sulam": {
+      "satuan": "gulung",
+      "nilai": [
+        68000,
+        70000,
+        70000,
+        72000,
+        75000
+      ]
+    },
+    "Kain ulap doyo": {
+      "satuan": "meter",
+      "nilai": [
+        250000,
+        250000,
+        250000,
+        250000,
+        250000
+      ]
+    },
+    "Pewarna alam": {
+      "satuan": "kg",
+      "nilai": [
+        150000,
+        155000,
+        157000,
+        158000,
+        160000
+      ]
+    }
+  },
+  "bulan_harga": [
+    "Jun",
+    "Jul",
+    "Agu",
+    "Sep",
+    "Okt"
+  ],
+  "kategori": [
+    {
+      "nama": "Bahan baku",
+      "oktober": 4800000,
+      "estimasi": 5200000,
+      "rendah": 4700000,
+      "tinggi": 5700000
+    },
+    {
+      "nama": "Upah pengrajin",
+      "oktober": 2000000,
+      "estimasi": 2100000,
+      "rendah": 1900000,
+      "tinggi": 2300000
+    },
+    {
+      "nama": "Ongkir",
+      "oktober": 600000,
+      "estimasi": 600000,
+      "rendah": 500000,
+      "tinggi": 700000
+    },
+    {
+      "nama": "Kemasan",
+      "oktober": 250000,
+      "estimasi": 250000,
+      "rendah": 200000,
+      "tinggi": 300000
+    },
+    {
+      "nama": "Lainnya",
+      "oktober": 250000,
+      "estimasi": 250000,
+      "rendah": 200000,
+      "tinggi": 300000
+    }
+  ],
+  "catatan": [
+    "Bahan baku sekitar 62% dari total estimasi, kategori terbesar.",
+    "Harga benang sulam naik sekitar 10% sejak Juni.",
+    "Perkiraan dihitung dari transaksi Juni sampai Oktober dan riwayat harga bahan."
+  ],
+  "belanja": [
+    {
+      "nama": "Benang sulam",
+      "satuan": "gulung",
+      "harga": 75000,
+      "kebutuhan": 24,
+      "tren": 7
+    },
+    {
+      "nama": "Kain ulap doyo",
+      "satuan": "meter",
+      "harga": 250000,
+      "kebutuhan": 6,
+      "tren": 0
+    },
+    {
+      "nama": "Kain kanvas",
+      "satuan": "meter",
+      "harga": 65000,
+      "kebutuhan": 10,
+      "tren": -2
+    },
+    {
+      "nama": "Pewarna alam",
+      "satuan": "kg",
+      "harga": 160000,
+      "kebutuhan": 3,
+      "tren": 2
+    },
+    {
+      "nama": "Lining waterproof",
+      "satuan": "meter",
+      "harga": 38000,
+      "kebutuhan": 8,
+      "tren": 0
+    },
+    {
+      "nama": "Resleting",
+      "satuan": "buah",
+      "harga": 4000,
+      "kebutuhan": 40,
+      "tren": 0
+    },
+    {
+      "nama": "Tali webbing",
+      "satuan": "meter",
+      "harga": 8000,
+      "kebutuhan": 10,
+      "tren": 0
+    },
+    {
+      "nama": "Kancing magnet",
+      "satuan": "set",
+      "harga": 3000,
+      "kebutuhan": 21,
+      "tren": 0
+    },
+    {
+      "nama": "Manik kayu",
+      "satuan": "pak",
+      "harga": 15000,
+      "kebutuhan": 4,
+      "tren": 2
+    },
+    {
+      "nama": "Benang jahit",
+      "satuan": "gulung",
+      "harga": 12000,
+      "kebutuhan": 5,
+      "tren": 0
+    },
+    {
+      "nama": "Lem kain",
+      "satuan": "botol",
+      "harga": 18000,
+      "kebutuhan": 2,
+      "tren": 0
+    },
+    {
+      "nama": "Interfacing",
+      "satuan": "meter",
+      "harga": 10000,
+      "kebutuhan": 1,
+      "tren": 0
+    }
+  ],
+  "metode": "Metode: regresi robust (HuberRegressor) dengan peredaman lonjakan sementara (IQR) dari bulan-bulan tutup buku, disesuaikan tren harga bahan baku. Perkiraan diperbarui otomatis setiap akhir bulan."
+}
