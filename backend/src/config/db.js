@@ -1,26 +1,25 @@
-const mysql = require('mysql2/promise');
+const { Pool } = require('pg');
 require('dotenv').config();
 
-// Membuat pool koneksi ke database db_joecraft
-const pool = mysql.createPool({
+// Membuat pool koneksi ke database PostgreSQL db_joecraft
+const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
-  user: process.env.DB_USER || 'root',
+  user: process.env.DB_USER || 'postgres',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'db_joecraft',
-  port: process.env.DB_PORT || 3306,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
+  port: Number(process.env.DB_PORT) || 5432,
+  max: 10,
 });
 
 // Fungsi untuk menguji koneksi database
 async function testConnection() {
   try {
-    const connection = await pool.getConnection();
-    console.log('✅ Berhasil terhubung ke database db_joecraft via Laragon!');
-    connection.release();
+    const result = await pool.query('SELECT NOW()');
+    if (result.rows.length > 0) {
+      console.log('✅ Berhasil terhubung ke database PostgreSQL db_joecraft!');
+    }
   } catch (error) {
-    console.error('❌ Gagal terhubung ke database db_joecraft:', error.message);
+    console.error('❌ Gagal terhubung ke database PostgreSQL db_joecraft:', error.message);
   }
 }
 
