@@ -16,7 +16,7 @@ Owner kirim pesan WhatsApp  →  Bot (tim AI) mengubah pesan jadi transaksi
 | Halaman | Isinya |
 |---|---|
 | **Dashboard** | Saldo kas bisnis, pemasukan, pengeluaran bisnis, dana tercampur, arus kas per minggu, pengeluaran per kategori, transaksi terbaru, pesan terakhir ke bot |
-| **Riwayat** | Semua transaksi dengan filter, halaman, dan unduh CSV (semua baris sesuai filter) |
+| **Riwayat** | Semua transaksi dengan filter, halaman, dan unduh Excel (.xlsx, sudah rapi) atau CSV (titik koma), keduanya berisi semua baris sesuai filter |
 | **Estimasi** | Perkiraan pengeluaran bulan depan, kisaran, rincian per kategori, tren harga bahan, dan daftar belanja |
 | **Pengaturan akun** | Ganti kata sandi sendiri (kata sandi lama dan baru) |
 | **Login** | Masuk untuk owner, termasuk halaman lupa kata sandi |

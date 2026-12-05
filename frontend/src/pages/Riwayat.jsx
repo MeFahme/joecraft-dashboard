@@ -6,6 +6,7 @@ import { KondisiGagal, KondisiKosong, KondisiMemuat } from '../components/kondis
 import Pagination from '../components/Pagination'
 import { useData } from '../hooks/useData'
 import { unduhCsv } from '../lib/csv'
+import { unduhExcel } from '../lib/excel'
 import { angka, rupiah, tanggalPendek } from '../lib/format'
 
 const KOTAK = 'w-full min-w-0 rounded-lg border border-garis-tebal bg-white px-3 py-2.5 text-[15px] text-teks'
@@ -72,8 +73,11 @@ export default function Riwayat() {
           <h1 className="m-0 text-[22px] font-bold md:text-[26px]">Riwayat transaksi</h1>
           <p className="mb-0 mt-1 text-sm text-teks-redup">Semua pemasukan dan pengeluaran yang dicatat bot.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <PilContoh />
+          <Tombol varian="garis" disabled={semua.length === 0} onClick={() => unduhExcel(hasil)}>
+            Unduh Excel
+          </Tombol>
           <Tombol varian="garis" disabled={semua.length === 0} onClick={() => unduhCsv(hasil)}>
             Unduh CSV
           </Tombol>
@@ -280,7 +284,7 @@ export default function Riwayat() {
       {!error && (
         <p className="m-0 text-[13px] leading-normal text-teks-redup">
           Total masuk dan total keluar tidak menghitung transaksi berstatus Perlu dicek atau Dibatalkan. Transaksi Perlu dicek
-          menunggu konfirmasi owner lewat WhatsApp, dan transaksi yang salah ditandai Dibatalkan, tidak dihapus. Unduh CSV
+          menunggu konfirmasi owner lewat WhatsApp, dan transaksi yang salah ditandai Dibatalkan, tidak dihapus. Unduh Excel dan Unduh CSV
           mengunduh semua baris yang cocok dengan filter, bukan hanya halaman ini.
         </p>
       )}
