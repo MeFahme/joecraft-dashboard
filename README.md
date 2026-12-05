@@ -34,7 +34,8 @@ frontend/    aplikasi React
 backend/     server Express
   database/  db_joecraft.sql (struktur) dan seed_mockup.sql (data contoh)
   src/       routes, controllers, utils
-Mockup_Dataset_JoECraft_Hybrid_MVP.xlsx   dataset mockup dari tim
+ds-pipeline/ pipeline forecasting dan hasil prediksi dari tim Data Science
+docs/        dokumen kerja tim: dataset mockup, System Requirements, checklist tech stack, daftar tugas
 ```
 
 ## Menjalankan di komputer sendiri
