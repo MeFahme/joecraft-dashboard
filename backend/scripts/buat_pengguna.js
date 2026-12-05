@@ -32,18 +32,18 @@ function tanya(pertanyaan) {
   if (sandi !== (await tanya('Ulangi kata sandi: '))) throw new Error('Kedua kata sandi tidak sama.');
 
   await db.query(`CREATE TABLE IF NOT EXISTS pengguna (
-    id INT NOT NULL AUTO_INCREMENT,
-    email VARCHAR(150) NOT NULL,
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(150) NOT NULL UNIQUE,
     nama VARCHAR(100) NOT NULL DEFAULT '',
     password_hash VARCHAR(100) NOT NULL,
-    dibuat_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_email (email)
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    dibuat_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`);
   const hash = await bcrypt.hash(sandi, 12);
   await db.query(
-    `INSERT INTO pengguna (email, nama, password_hash) VALUES (?, ?, ?)
-     ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), nama = IF(VALUES(nama) = '', nama, VALUES(nama))`,
+    `INSERT INTO pengguna (email, nama, password_hash) VALUES ($1, $2, $3)
+     ON CONFLICT (email) DO UPDATE
+       SET password_hash = EXCLUDED.password_hash,
+           nama = CASE WHEN EXCLUDED.nama = '' THEN pengguna.nama ELSE EXCLUDED.nama END`,
     [email.trim().toLowerCase(), nama ?? '', hash]
   );
   console.log(`Akun ${email.trim().toLowerCase()} siap dipakai.`);

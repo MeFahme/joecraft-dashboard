@@ -8,7 +8,7 @@ Dashboard ini hanya untuk **melihat laporan**. Pencatatan transaksi dilakukan ow
 
 ```
 Owner kirim pesan WhatsApp  →  Bot (tim AI) mengubah pesan jadi transaksi
-        →  Database MySQL  →  Model prediksi (tim DS)  →  Dashboard web (tim FS)
+        →  Database PostgreSQL  →  Model prediksi (tim DS)  →  Dashboard web (tim FS)
 ```
 
 ## Isi dashboard
@@ -25,7 +25,7 @@ Owner kirim pesan WhatsApp  →  Bot (tim AI) mengubah pesan jadi transaksi
 
 - **Frontend:** React (Vite), Tailwind CSS v4, Recharts, react-router-dom, Axios
 - **Backend:** Node.js, Express, REST API (`/api/v1/*`), validasi masukan dengan Joi
-- **Database:** MySQL (sementara; lokal lewat Laragon)
+- **Database:** PostgreSQL (lokal, atau Neon untuk versi online)
 
 ## Struktur folder
 
@@ -39,12 +39,14 @@ Mockup_Dataset_JoECraft_Hybrid_MVP.xlsx   dataset mockup dari tim
 
 ## Menjalankan di komputer sendiri
 
-Butuh Node.js 20+ dan MySQL (mis. Laragon).
+Butuh Node.js 20+ dan PostgreSQL 14+ (lokal atau akun gratis di Neon).
 
-**1. Database.** Nyalakan MySQL, lalu jalankan berurutan lewat HeidiSQL atau phpMyAdmin:
+**1. Database.** Buat database kosong bernama `db_joecraft` (lokal: `createdb db_joecraft`; Neon: pakai database bawaan), lalu jalankan berurutan lewat `psql`, pgAdmin, atau SQL Editor Neon:
 
-1. `backend/database/db_joecraft.sql` membuat database dan tabel
+1. `backend/database/db_joecraft.sql` membuat tipe, tabel, dan pengaturan awal
 2. `backend/database/seed_mockup.sql` mengisi data contoh
+
+Contoh lewat `psql`: `psql -d db_joecraft -f backend/database/db_joecraft.sql -f backend/database/seed_mockup.sql`
 
 > `seed_mockup.sql` **mengosongkan tabel transaksi** sebelum mengisinya. Jangan dijalankan di database yang berisi data asli.
 
@@ -97,7 +99,8 @@ Kalau `VITE_API_URL` dikosongkan, frontend memakai **data contoh** (`frontend/sr
 | File | Variabel | Keterangan |
 |---|---|---|
 | `backend/.env` | `PORT` | Port server (default 5000) |
-| | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Koneksi MySQL |
+| | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Koneksi PostgreSQL lokal |
+| | `DATABASE_URL` | Alamat koneksi dari Neon/layanan cloud (menggantikan `DB_*` bila diisi) |
 | | `JWT_SECRET` | Wajib, minimal 32 karakter acak untuk menandatangani token login |
 | | `JWT_EXPIRES` | Lama sesi login (default `8h`) |
 | | `CORS_ORIGIN` | Alamat frontend yang boleh memanggil API, pisahkan dengan koma (default `http://localhost:5173`) |
@@ -112,7 +115,7 @@ File `.env` tidak masuk ke Git. Jangan menyimpan kata sandi atau kunci di dalam 
 
 ## API
 
-Semua alamat selain `/api/v1/health` dan `/api/v1/login` butuh header `Authorization: Bearer <token>` dari login. Bot WhatsApp bisa memakai `x-api-key` (sesuai `BOT_API_KEY`), tetapi hanya untuk `POST /api/transactions`.
+Semua alamat selain `/api/v1/health` dan `/api/v1/login` butuh header `Authorization: Bearer <token>` dari login. Bot WhatsApp bisa memakai `x-api-key` (sesuai `BOT_API_KEY`), tetapi hanya untuk `POST /api/v1/transactions`.
 
 | Metode | Alamat | Fungsi |
 |---|---|---|
@@ -139,7 +142,7 @@ Semua alamat selain `/api/v1/health` dan `/api/v1/login` butuh header `Authoriza
 
 Sudah ada:
 - Tampilan Dashboard, Riwayat, Estimasi, Pengaturan akun, Login, dan Lupa kata sandi, **responsif** untuk desktop, tablet, dan HP (menu berupa laci di layar kecil, tabel menjadi daftar kartu)
-- Backend dengan MySQL, tersambung ke frontend lewat `VITE_API_URL`
+- Backend dengan PostgreSQL, tersambung ke frontend lewat `VITE_API_URL`
 - Login sungguhan: akun di tabel `pengguna` (kata sandi di-hash dengan bcrypt), token JWT, semua API terlindungi, CORS dibatasi, pembatas percobaan login
 - Forecast dasar (rata-rata bergerak dan daftar kebutuhan bahan), siap diganti hasil model tim DS
 - Data contoh dari dataset mockup tim

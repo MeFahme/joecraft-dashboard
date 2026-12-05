@@ -1,14 +1,20 @@
 const db = require('../config/db');
 
+
+// Kolom yang dikirim ke frontend. Tanggal diformat di SQL (bukan lewat objek Date) supaya
+// tidak bergeser oleh zona waktu server, dan nomor memakai id.
+const KOLOM = `id AS nomor, to_char(tanggal, 'YYYY-MM-DD') AS tanggal, jam, pesan_asli, keterangan,
+  kategori, jenis, nominal, uang_dari, dipakai_untuk, metode_bayar, status, bacaan_bot`;
+
+const rapikan = (row) => ({ ...row, nominal: Number(row.nominal) });
+
 // 1. Mengambil semua data transaksi (untuk halaman Riwayat)
 exports.getAllTransactions = async (req, res) => {
   try {
-    const result = await db.query(
-      'SELECT * FROM transactions ORDER BY tanggal DESC, jam DESC'
-    );
+    const { rows } = await db.query(`SELECT ${KOLOM} FROM transactions ORDER BY tanggal DESC, jam DESC`);
     return res.status(200).json({
       status: 'success',
-      data: result.rows,
+      data: rows.map(rapikan),
     });
   } catch (error) {
     console.error('Error fetching transactions:', error);
@@ -22,63 +28,21 @@ exports.getAllTransactions = async (req, res) => {
 // 2. Menambah transaksi baru (POST /api/transactions)
 exports.createTransaction = async (req, res) => {
   try {
-    const {
-      tanggal,
-      jam,
-      jenis,
-      nominal,
-      kategori,
-      uang_dari,
-      dipakai_untuk,
-      status,
-      keterangan,
-    } = req.body;
+    // req.body sudah divalidasi dan dirapikan oleh middleware (validation/skema.js).
+    const t = { uang_dari: null, dipakai_untuk: null, ...req.body };
 
-    // Validasi input wajib
-    if (!tanggal || !jam || !jenis || !nominal || !kategori || !uang_dari || !dipakai_untuk) {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Semua kolom utama transaksi wajib diisi!',
-      });
-    }
-
-    const query = `
-      INSERT INTO transactions 
-      (tanggal, jam, jenis, nominal, kategori, uang_dari, dipakai_untuk, status, keterangan) 
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-      RETURNING *
-    `;
-
-    const values = [
-      tanggal,
-      jam,
-      jenis,
-      Number(nominal),
-      kategori,
-      uang_dari,
-      dipakai_untuk,
-      status || 'tercatat',
-      keterangan || '',
-    ];
-
-    const result = await db.query(query, values);
-    const created = result.rows[0];
+    const result = await db.query(
+      `INSERT INTO transactions
+        (tanggal, jam, pesan_asli, keterangan, kategori, jenis, nominal, uang_dari, dipakai_untuk, metode_bayar, status, bacaan_bot)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+       RETURNING id`,
+      [t.tanggal, t.jam, t.pesan_asli, t.keterangan, t.kategori, t.jenis, t.nominal, t.uang_dari, t.dipakai_untuk, t.metode_bayar, t.status, t.bacaan_bot]
+    );
 
     return res.status(201).json({
       status: 'success',
       message: 'Transaksi berhasil ditambahkan',
-      data: {
-        id: created ? created.id : null,
-        tanggal,
-        jam,
-        jenis,
-        nominal: Number(nominal),
-        kategori,
-        uang_dari,
-        dipakai_untuk,
-        status: status || 'tercatat',
-        keterangan: keterangan || '',
-      },
+      data: { nomor: result.rows[0].id, ...t },
     });
   } catch (error) {
     console.error('Error creating transaction:', error);
@@ -93,7 +57,8 @@ exports.createTransaction = async (req, res) => {
 exports.updateTransaction = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, nominal, kategori, uang_dari, dipakai_untuk, keterangan } = req.body;
+    // Kolom yang tidak dikirim berisi null, sehingga COALESCE mempertahankan nilai lama.
+    const { status = null, nominal = null, kategori = null, uang_dari = null, dipakai_untuk = null, keterangan = null } = req.body;
 
     const query = `
       UPDATE transactions 
@@ -104,17 +69,16 @@ exports.updateTransaction = async (req, res) => {
           dipakai_untuk = COALESCE($5::varchar, dipakai_untuk),
           keterangan = COALESCE($6::text, keterangan)
       WHERE id = $7::int
-      RETURNING *
     `;
 
     const result = await db.query(query, [
-      status ?? null,
-      nominal !== undefined && nominal !== null ? Number(nominal) : null,
-      kategori ?? null,
-      uang_dari ?? null,
-      dipakai_untuk ?? null,
-      keterangan ?? null,
-      Number(id),
+      status,
+      nominal,
+      kategori,
+      uang_dari,
+      dipakai_untuk,
+      keterangan,
+      id,
     ]);
 
     if (result.rowCount === 0) {
@@ -127,7 +91,6 @@ exports.updateTransaction = async (req, res) => {
     return res.status(200).json({
       status: 'success',
       message: 'Transaksi berhasil diperbarui',
-      data: result.rows[0],
     });
   } catch (error) {
     console.error('Error updating transaction:', error);
@@ -142,7 +105,7 @@ exports.updateTransaction = async (req, res) => {
 exports.deleteTransaction = async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await db.query('DELETE FROM transactions WHERE id = $1::int', [Number(id)]);
+    const result = await db.query('DELETE FROM transactions WHERE id = $1::int', [id]);
 
     if (result.rowCount === 0) {
       return res.status(404).json({

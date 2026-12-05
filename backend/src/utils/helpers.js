@@ -1,24 +1,3 @@
-function parseTanggalLokal(tanggalStr) {
-  if (tanggalStr instanceof Date) {
-    return new Date(
-      tanggalStr.getFullYear(),
-      tanggalStr.getMonth(),
-      tanggalStr.getDate()
-    );
-  }
-
-  const bersihkan = String(tanggalStr).slice(0, 10);
-  const [tahun, bulan, hari] = bersihkan.split('-').map(Number);
-  return new Date(tahun, (bulan || 1) - 1, hari || 1);
-}
-
-function formatDateLokalYYYYMMDD(dateObj) {
-  const tahun = dateObj.getFullYear();
-  const bulan = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const hari = String(dateObj.getDate()).padStart(2, '0');
-  return `${tahun}-${bulan}-${hari}`;
-}
-
 /**
  * Mengembalikan tanggal hari terakhir dari suatu bulan (format YYYY-MM-DD)
  */
@@ -31,30 +10,29 @@ function hariTerakhirBulan(bulanStr) {
 }
 
 /**
- * Menambahkan sejumlah hari ke sebuah string tanggal (format YYYY-MM-DD)
+ * Menambahkan sejumlah hari ke sebuah string tanggal (dihitung dengan UTC, aman dari zona waktu server)
  */
 function tambahHari(tanggalStr, jumlahHari) {
-  const d = parseTanggalLokal(tanggalStr);
-  d.setDate(d.getDate() + Number(jumlahHari));
-  return formatDateLokalYYYYMMDD(d);
+  const [y, m, d] = tanggalStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + jumlahHari);
+  return dt.toISOString().slice(0, 10);
 }
 
 /**
- * Mencari hari Senin pada minggu dari suatu tanggal (format YYYY-MM-DD)
+ * Mencari hari Senin pada minggu dari suatu tanggal (minggu Senin sampai Minggu)
  */
 function seninMinggu(tanggalStr) {
-  const d = parseTanggalLokal(tanggalStr);
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-  const senin = new Date(d.getFullYear(), d.getMonth(), diff);
-  return formatDateLokalYYYYMMDD(senin);
+  const [y, m, d] = tanggalStr.split('-').map(Number);
+  const hariKe = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // Senin = 0
+  return tambahHari(tanggalStr, -hariKe);
 }
 
 /**
  * Mengubah format YYYY-MM menjadi nama bulan lengkap (Bahasa Indonesia)
  */
 function namaBulan(bulanStr) {
-  const [, bulan] = bulanStr.split('-');
+  const [tahun, bulan] = bulanStr.split('-');
   const daftarBulan = [
     '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
@@ -66,7 +44,7 @@ function namaBulan(bulanStr) {
  * Memecah tanggal menjadi objek tahun, bulan, dan hari (angka)
  */
 function pecahTanggal(tanggalStr) {
-  const [tahun, bulan, hari] = String(tanggalStr).slice(0, 10).split('-');
+  const [tahun, bulan, hari] = tanggalStr.split('-');
   return {
     tahun,
     bulan,
@@ -81,7 +59,7 @@ function tanggalPendek(tanggalStr) {
   if (!tanggalStr) return '';
   const parts = String(tanggalStr).slice(0, 10).split('-');
   if (parts.length !== 3) return tanggalStr;
-  const [, bulan, tanggal] = parts;
+  const [tahun, bulan, tanggal] = parts;
   const namaBulanPendek = [
     '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
     'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
@@ -102,7 +80,10 @@ function tanggalJam(tanggal, jam) {
  */
 function waktuSekarangWITA() {
   const now = new Date();
-  const tanggal = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+  // TANGGAL_ACUAN (YYYY-MM-DD) di .env menggantikan "hari ini", dipakai untuk demo dengan data mockup yang berhenti di 9 Nov 2026.
+  // Kosongkan untuk memakai tanggal sebenarnya.
+  const acuan = /^\d{4}-\d{2}-\d{2}$/.test(process.env.TANGGAL_ACUAN ?? '') ? process.env.TANGGAL_ACUAN : null;
+  const tanggal = acuan ?? now.toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
   const jam = now.toLocaleTimeString('en-GB', {
     timeZone: 'Asia/Makassar',
     hour: '2-digit',
@@ -112,7 +93,7 @@ function waktuSekarangWITA() {
 }
 
 /**
- * Menormalkan baris data dari database agar format tanggal, nominal, dan ID/nomor sinkron dengan frontend
+ * Menormalkan baris data dari MySQL agar format tanggal, nominal, dan ID/nomor sinkron dengan frontend
  */
 function formatBarisTransaksi(row) {
   const tgl =
