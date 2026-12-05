@@ -1,27 +1,13 @@
 -- Data contoh dari Mockup_Dataset_JoECraft_Hybrid_MVP.xlsx (tim A26-CS103).
--- Jalankan SETELAH db_joecraft.sql. PERHATIAN: mengosongkan tabel transactions lalu mengisinya
--- dengan 139 transaksi mockup (2 Jun - 9 Nov 2026), dan membuat tabel riwayat_bahan_baku.
+-- Jalankan SETELAH db_joecraft.sql. PERHATIAN: mengosongkan tabel transactions dan riwayat_bahan_baku,
+-- lalu mengisinya dengan 139 transaksi mockup (2 Jun - 9 Nov 2026) dan riwayat bahan baku.
 -- Dibuat dengan skrip dari file Excel, jangan diedit tangan.
 
-USE `db_joecraft`;
+TRUNCATE TABLE transactions, riwayat_bahan_baku RESTART IDENTITY;
 
-CREATE TABLE IF NOT EXISTS `riwayat_bahan_baku` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `bulan` char(7) NOT NULL,
-  `nama_bahan` varchar(100) NOT NULL,
-  `satuan` varchar(30) NOT NULL,
-  `harga_satuan` decimal(12,2) NOT NULL,
-  `jumlah_kebutuhan` decimal(12,2) NOT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_bulan` (`bulan`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+UPDATE konfigurasi SET saldo_awal = 2780000 WHERE id = 1;
 
-TRUNCATE TABLE `transactions`;
-TRUNCATE TABLE `riwayat_bahan_baku`;
-
-UPDATE `konfigurasi` SET `saldo_awal` = 2780000 WHERE `id` = 1;
-
-INSERT INTO `transactions` (`id`,`tanggal`,`jam`,`pesan_asli`,`keterangan`,`kategori`,`jenis`,`nominal`,`uang_dari`,`dipakai_untuk`,`metode_bayar`,`status`,`bacaan_bot`) VALUES
+INSERT INTO transactions (id,tanggal,jam,pesan_asli,keterangan,kategori,jenis,nominal,uang_dari,dipakai_untuk,metode_bayar,status,bacaan_bot) VALUES
   (1,'2026-06-02','11:20','bayar upah penyulam Kubar 430rb','Upah penyulam Kubar','Upah pengrajin','keluar',430000,'kas_usaha','usaha','Transfer','tercatat',NULL),
   (2,'2026-06-03','16:20','beli interfacing dan benang emas 590rb','Beli interfacing dan benang emas','Bahan baku','keluar',590000,'kas_usaha','usaha',NULL,'tercatat',NULL),
   (3,'2026-06-04','16:05','jual pouch ulap doyo 2 tunai 1jt3','Jual pouch ulap doyo 2, tunai','Penjualan','masuk',1300000,NULL,NULL,'Tunai','tercatat',NULL),
@@ -162,7 +148,7 @@ INSERT INTO `transactions` (`id`,`tanggal`,`jam`,`pesan_asli`,`keterangan`,`kate
   (138,'2026-11-08','15:10','Hari ini beli benang 150 ribu','Beli benang','Bahan baku','keluar',150000,'kas_usaha','usaha',NULL,'tercatat',NULL),
   (139,'2026-11-09','10:42','jual pouch 1 transfer 700rb','Jual pouch 1, transfer','Penjualan','masuk',700000,NULL,NULL,'Transfer','tercatat',NULL);
 
-INSERT INTO `riwayat_bahan_baku` (`bulan`,`nama_bahan`,`satuan`,`harga_satuan`,`jumlah_kebutuhan`) VALUES
+INSERT INTO riwayat_bahan_baku (bulan,nama_bahan,satuan,harga_satuan,jumlah_kebutuhan) VALUES
   ('2026-06','Benang sulam','gulung',68000,18),
   ('2026-06','Kain ulap doyo','meter',250000,5),
   ('2026-06','Pewarna alam','kg',150000,2),
@@ -235,3 +221,6 @@ INSERT INTO `riwayat_bahan_baku` (`bulan`,`nama_bahan`,`satuan`,`harga_satuan`,`
   ('2026-11','Benang jahit','gulung',12000,5),
   ('2026-11','Lem kain','botol',18000,2),
   ('2026-11','Interfacing','meter',10000,1);
+
+-- Samakan penghitung id supaya transaksi baru dari bot tidak bentrok dengan id contoh.
+SELECT setval(pg_get_serial_sequence('transactions', 'id'), (SELECT MAX(id) FROM transactions));

@@ -5,14 +5,22 @@ require('./config/db');
 
 const apiRoutes = require('./routes/apiRoutes');
 
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  console.error('JWT_SECRET belum diisi di .env (minimal 32 karakter). Buat dengan:');
+  console.error(`  node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`);
+  process.exit(1);
+}
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+// Hanya alamat frontend yang diizinkan memanggil API dari browser (pisahkan dengan koma).
+const asalDiizinkan = (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map((a) => a.trim());
+app.use(cors({ origin: asalDiizinkan }));
 app.use(express.json());
 
 // Route Health Check
-app.get('/api/health', (req, res) => {
+app.get('/api/v1/health', (req, res) => {
   res.status(200).json({
     status: 'success',
     message: 'Backend JoeCraft siap digunakan!',
@@ -20,7 +28,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // Pasang semua rute API
-app.use('/api', apiRoutes);
+app.use('/api/v1', apiRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server backend berjalan di http://localhost:${PORT}`);
