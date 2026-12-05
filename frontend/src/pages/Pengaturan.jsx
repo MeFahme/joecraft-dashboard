@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { gantiSandi } from '../api'
 import { useAuth } from '../auth/konteks'
-import { Kartu, Tombol } from '../components/dasar'
+import { Kartu, Pemberitahuan, Tombol } from '../components/dasar'
 
 const KOTAK_ISI =
   'min-h-11 w-full max-w-[360px] rounded-lg border border-garis-tebal bg-white px-3.5 py-3 text-base text-teks placeholder:text-teks-mati'
@@ -63,11 +63,7 @@ export default function Pengaturan() {
               />
             </div>
           ))}
-          {pesan && (
-            <p role={pesan.jenis === 'ok' ? 'status' : 'alert'} className={`m-0 text-sm ${pesan.jenis === 'ok' ? 'text-masuk' : 'text-netral-teks'}`}>
-              {pesan.teks}
-            </p>
-          )}
+          {pesan && <Pemberitahuan jenis={pesan.jenis === 'ok' ? 'sukses' : 'galat'}>{pesan.teks}</Pemberitahuan>}
           <Tombol type="submit" disabled={mengirim} className="self-start">
             {mengirim ? 'Menyimpan...' : 'Simpan kata sandi'}
           </Tombol>

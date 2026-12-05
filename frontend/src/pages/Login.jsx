@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { login } from '../api'
 import { useAuth } from '../auth/konteks'
-import { Tombol } from '../components/dasar'
+import { Pemberitahuan, Tombol } from '../components/dasar'
 
 const KOTAK_ISI =
   'min-h-11 w-full rounded-lg border border-garis-tebal bg-white px-3.5 py-3 text-base text-teks placeholder:text-teks-mati'
@@ -100,11 +100,7 @@ export default function Login() {
             </Link>
           </div>
 
-          {pesan && (
-            <p role="alert" className="m-0 text-sm text-netral-teks">
-              {pesan}
-            </p>
-          )}
+          {pesan && <Pemberitahuan jenis="galat">{pesan}</Pemberitahuan>}
 
           <Tombol type="submit" disabled={mengirim} className="w-full text-base">
             {mengirim ? 'Memeriksa...' : 'Masuk'}
