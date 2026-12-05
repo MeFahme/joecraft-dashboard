@@ -1,11 +1,27 @@
 const db = require('../config/db');
 
+function formatBulanYYYYMM(tanggal) {
+  if (!tanggal) return '';
+
+  // Jika tipe DATE dari pg dikembalikan sebagai string 'YYYY-MM-DD'
+  if (typeof tanggal === 'string') {
+    return tanggal.slice(0, 7);
+  }
+
+  // Jika dikembalikan sebagai objek Date, gunakan komponen lokal agar tidak bergeser hari
+  const dt = new Date(tanggal);
+  const tahun = dt.getFullYear();
+  const bulan = String(dt.getMonth() + 1).padStart(2, '0');
+  return `${tahun}-${bulan}`;
+}
+
 exports.getForecast = async (req, res) => {
   try {
     // Ambil data transaksi 'keluar' yang dipakai untuk 'usaha' dan berstatus 'tercatat'
-    const [rows] = await db.query(
+    const result = await db.query(
       "SELECT tanggal, nominal FROM transactions WHERE jenis = 'keluar' AND dipakai_untuk = 'usaha' AND status = 'tercatat'"
     );
+    const rows = result.rows;
 
     if (rows.length === 0) {
       return res.status(200).json({ status: 'success', data: null });
@@ -16,9 +32,11 @@ exports.getForecast = async (req, res) => {
     let totalSemua = 0;
 
     rows.forEach((row) => {
-      const bulanStr = new Date(row.tanggal).toISOString().slice(0, 7); // YYYY-MM
-      const nilai = Number(row.nominal);
-      perBulan[bulanStr] = (perBulan[bulanStr] || 0) + nilai;
+      const bulanStr = formatBulanYYYYMM(row.tanggal); // YYYY-MM
+      const nilai = Number(row.nominal) || 0;
+      if (bulanStr) {
+        perBulan[bulanStr] = (perBulan[bulanStr] || 0) + nilai;
+      }
       totalSemua += nilai;
     });
 
@@ -26,8 +44,9 @@ exports.getForecast = async (req, res) => {
     const jumlahBulan = daftarBulan.length || 1;
     const rataRata = Math.round(totalSemua / jumlahBulan);
 
-    // Bulan berjalan (berdasarkan bulan terbaru di data atau bulan saat ini)
-    const bulanSekarang = new Date().toISOString().slice(0, 7);
+    // Bulan berjalan berdasarkan waktu lokal saat ini
+    const sekarang = new Date();
+    const bulanSekarang = `${sekarang.getFullYear()}-${String(sekarang.getMonth() + 1).padStart(2, '0')}`;
     const berjalan = perBulan[bulanSekarang] || 0;
 
     // Struktur return disesuaikan dengan ekspektasi frontend (prediksi + berjalan)

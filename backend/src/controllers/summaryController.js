@@ -33,10 +33,11 @@ exports.getSummary = async (req, res) => {
       return res.status(400).json({ status: 'error', message: 'Parameter bulan wajib diisi (YYYY-MM)' });
     }
 
-    const [rows] = await db.query('SELECT * FROM transactions');
-    const semua = rows.map(formatBarisTransaksi);
+    const txResult = await db.query('SELECT * FROM transactions');
+    const semua = txResult.rows.map(formatBarisTransaksi);
 
-    const [cfgRows] = await db.query('SELECT saldo_awal FROM konfigurasi WHERE id = 1');
+    const cfgResult = await db.query('SELECT saldo_awal FROM konfigurasi WHERE id = 1');
+    const cfgRows = cfgResult.rows;
     const saldoAwal = cfgRows.length > 0 ? Number(cfgRows[0].saldo_awal) : 2780000;
 
     const sekarang = waktuSekarangWITA();
