@@ -47,7 +47,9 @@ Butuh Node.js 20+ dan PostgreSQL 14+ (lokal atau akun gratis di Neon).
 1. `backend/database/db_joecraft.sql` membuat tipe, tabel, dan pengaturan awal
 2. `backend/database/seed_mockup.sql` mengisi data contoh
 
-Contoh lewat `psql`: `psql -d db_joecraft -f backend/database/db_joecraft.sql -f backend/database/seed_mockup.sql`
+Contoh lewat `psql`: `psql -U postgres -d db_joecraft -f backend/database/db_joecraft.sql -f backend/database/seed_mockup.sql`
+
+Di Windows, `psql` dan `createdb` biasanya belum dikenal di terminal. Pakai alamat lengkapnya (mis. `& "C:\Program Files\PostgreSQL\17\bin\psql.exe"`, sesuaikan nomor versi), atau jalankan kedua file SQL lewat pgAdmin (Query Tool).
 
 > `seed_mockup.sql` **mengosongkan tabel transaksi** sebelum mengisinya. Jangan dijalankan di database yang berisi data asli.
 
