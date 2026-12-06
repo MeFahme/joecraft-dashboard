@@ -14,6 +14,11 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Di belakang proxy hosting (Render, dll.) alamat asli pengunjung ada di header X-Forwarded-For.
+// Isi TRUST_PROXY=1 di server online agar pembatas login menghitung per pengunjung, bukan per proxy.
+// Kosongkan di komputer sendiri supaya header itu tidak bisa dipalsukan.
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
+
 // Hanya alamat frontend yang diizinkan memanggil API dari browser (pisahkan dengan koma).
 const asalDiizinkan = (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map((a) => a.trim());
 app.use(cors({ origin: asalDiizinkan }));
