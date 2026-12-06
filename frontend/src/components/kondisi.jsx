@@ -51,7 +51,7 @@ export function KondisiGagal({ onUlang }) {
       {IKON.peringatan}
       <h2 className="m-0 text-xl font-bold">Data belum bisa dimuat</h2>
       <p className="m-0 max-w-[460px] text-sm leading-relaxed text-teks-redup">
-        Aplikasi tidak bisa mengambil data dari Google Sheets. Catatan transaksi tetap tersimpan. Coba lagi dalam beberapa saat.
+        Aplikasi tidak bisa mengambil data dari server. Catatan transaksi tetap tersimpan. Coba lagi dalam beberapa saat.
       </p>
       <Tombol onClick={onUlang} className="mt-1.5">
         Coba lagi
@@ -61,7 +61,7 @@ export function KondisiGagal({ onUlang }) {
   )
 }
 
-export function KondisiMemuat({ children = 'Mengambil data dari Google Sheets...' }) {
+export function KondisiMemuat({ children = 'Mengambil data...' }) {
   return (
     <div role="status" className="flex items-center gap-2.5 text-sm text-teks-redup">
       <span className="putaran" aria-hidden="true" />

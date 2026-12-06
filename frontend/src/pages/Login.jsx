@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { login } from '../api'
 import { useAuth } from '../auth/konteks'
-import { Tombol } from '../components/dasar'
+import { Pemberitahuan, Tombol } from '../components/dasar'
 
 const KOTAK_ISI =
   'min-h-11 w-full rounded-lg border border-garis-tebal bg-white px-3.5 py-3 text-base text-teks placeholder:text-teks-mati'
@@ -11,18 +12,28 @@ export default function Login() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [sandi, setSandi] = useState('')
+  const [ingat, setIngat] = useState(false)
   const [pesan, setPesan] = useState('')
+  const [mengirim, setMengirim] = useState(false)
 
   if (sudahMasuk) return <Navigate to="/" replace />
 
-  const kirim = (e) => {
+  const kirim = async (e) => {
     e.preventDefault()
     if (!email.trim() || !sandi) {
       setPesan('Isi email dan kata sandi terlebih dahulu.')
       return
     }
-    masuk(email.trim())
-    navigate('/')
+    setPesan('')
+    setMengirim(true)
+    try {
+      const hasil = await login(email.trim(), sandi)
+      masuk({ email: hasil.email, token: hasil.token }, ingat)
+      navigate('/')
+    } catch (error) {
+      setPesan(error.message)
+      setMengirim(false)
+    }
   }
 
   return (
@@ -75,7 +86,13 @@ export default function Login() {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <label htmlFor="ingat" className="flex items-center gap-2 text-sm">
-              <input id="ingat" type="checkbox" className="m-0 h-[18px] w-[18px]" />
+              <input
+                id="ingat"
+                type="checkbox"
+                checked={ingat}
+                onChange={(e) => setIngat(e.target.checked)}
+                className="m-0 h-[18px] w-[18px]"
+              />
               Ingat saya di perangkat ini
             </label>
             <Link to="/lupa-kata-sandi" className="text-sm font-semibold text-merek hover:text-merek-tautan">
@@ -83,14 +100,10 @@ export default function Login() {
             </Link>
           </div>
 
-          {pesan && (
-            <p role="alert" className="m-0 text-sm text-netral-teks">
-              {pesan}
-            </p>
-          )}
+          {pesan && <Pemberitahuan jenis="galat">{pesan}</Pemberitahuan>}
 
-          <Tombol type="submit" className="w-full text-base">
-            Masuk
+          <Tombol type="submit" disabled={mengirim} className="w-full text-base">
+            {mengirim ? 'Memeriksa...' : 'Masuk'}
           </Tombol>
         </form>
 

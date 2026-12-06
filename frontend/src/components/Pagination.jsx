@@ -29,19 +29,22 @@ export default function Pagination({ halaman, totalHalaman, onGanti, label }) {
   const awal = halaman <= 1
   const akhir = halaman >= totalHalaman
   return (
-    <nav aria-label={label} className="flex flex-wrap items-center gap-1.5">
+    <nav aria-label={label} className="flex flex-wrap items-center gap-1.5 max-sm:w-full">
       <button
         type="button"
         disabled={awal}
         onClick={() => onGanti(halaman - 1)}
         aria-label="Halaman sebelumnya"
-        className={`${DASAR} px-3.5 ${awal ? 'cursor-default border-garis bg-latar text-teks-mati' : 'cursor-pointer border-garis-tebal bg-white text-teks hover:bg-latar'}`}
+        className={`${DASAR} px-3.5 max-sm:flex-1 ${awal ? 'cursor-default border-garis bg-latar text-teks-mati' : 'cursor-pointer border-garis-tebal bg-white text-teks hover:bg-latar'}`}
       >
         {PANAH_KIRI}Sebelumnya
       </button>
+      <span className="px-1 text-center text-sm text-teks-redup max-sm:order-first max-sm:w-full sm:hidden">
+        Halaman {halaman} dari {totalHalaman}
+      </span>
       {daftarHalaman(halaman, totalHalaman).map((h, i) =>
         h === '...' ? (
-          <span key={`titik-${i}`} className="px-1 text-teks-redup" aria-hidden="true">
+          <span key={`titik-${i}`} className="hidden px-1 text-teks-redup sm:inline" aria-hidden="true">
             ...
           </span>
         ) : (
@@ -51,7 +54,7 @@ export default function Pagination({ halaman, totalHalaman, onGanti, label }) {
             onClick={() => onGanti(h)}
             aria-current={h === halaman ? 'page' : undefined}
             aria-label={h === halaman ? `Halaman ${h}, halaman saat ini` : `Halaman ${h}`}
-            className={`${DASAR} ${h === halaman ? 'cursor-default border-merek bg-merek font-semibold text-white' : 'cursor-pointer border-garis-tebal bg-white text-teks hover:bg-latar'}`}
+            className={`${DASAR} max-sm:hidden ${h === halaman ? 'cursor-default border-merek bg-merek font-semibold text-white' : 'cursor-pointer border-garis-tebal bg-white text-teks hover:bg-latar'}`}
           >
             {h}
           </button>
@@ -62,7 +65,7 @@ export default function Pagination({ halaman, totalHalaman, onGanti, label }) {
         disabled={akhir}
         onClick={() => onGanti(halaman + 1)}
         aria-label="Halaman berikutnya"
-        className={`${DASAR} px-3.5 ${akhir ? 'cursor-default border-garis bg-latar text-teks-mati' : 'cursor-pointer border-garis-tebal bg-white text-teks hover:bg-latar'}`}
+        className={`${DASAR} px-3.5 max-sm:flex-1 ${akhir ? 'cursor-default border-garis bg-latar text-teks-mati' : 'cursor-pointer border-garis-tebal bg-white text-teks hover:bg-latar'}`}
       >
         Berikutnya{PANAH_KANAN}
       </button>

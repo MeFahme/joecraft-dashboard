@@ -10,6 +10,30 @@ export function Kartu({ className = '', children, ...sisa }) {
   )
 }
 
+const GAYA_PEMBERITAHUAN = {
+  galat: { kotak: 'border-galat-garis bg-galat-bg text-galat-teks', ikon: '!', peran: 'alert' },
+  sukses: { kotak: 'border-aman-teks/30 bg-aman-bg text-aman-teks', ikon: '✓', peran: 'status' },
+}
+
+/** Kotak pesan hasil aksi: jenis 'galat' (gagal) atau 'sukses' (berhasil). Ikon dan teks, bukan warna saja. */
+export function Pemberitahuan({ jenis = 'galat', className = '', children }) {
+  const gaya = GAYA_PEMBERITAHUAN[jenis]
+  return (
+    <div
+      role={gaya.peran}
+      className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm font-medium leading-snug ${gaya.kotak} ${className}`}
+    >
+      <span
+        aria-hidden="true"
+        className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-current text-xs font-bold"
+      >
+        <span className="text-white">{gaya.ikon}</span>
+      </span>
+      <span>{children}</span>
+    </div>
+  )
+}
+
 export function Kerangka({ className = '', style }) {
   return <div className={`kerangka ${className}`} style={style} aria-hidden="true" />
 }

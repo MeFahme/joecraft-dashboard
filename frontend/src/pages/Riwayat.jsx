@@ -6,13 +6,14 @@ import { KondisiGagal, KondisiKosong, KondisiMemuat } from '../components/kondis
 import Pagination from '../components/Pagination'
 import { useData } from '../hooks/useData'
 import { unduhCsv } from '../lib/csv'
+import { unduhExcel } from '../lib/excel'
 import { angka, rupiah, tanggalPendek } from '../lib/format'
 
-const KOTAK = 'rounded-lg border border-garis-tebal bg-white px-3 py-2.5 text-[15px] text-teks'
+const KOTAK = 'w-full min-w-0 rounded-lg border border-garis-tebal bg-white px-3 py-2.5 text-[15px] text-teks'
 
 function Isian({ id, label, children }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="text-[13px] text-teks-redup">
         {label}
       </label>
@@ -69,18 +70,21 @@ export default function Riwayat() {
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="m-0 text-[26px] font-bold">Riwayat transaksi</h1>
+          <h1 className="m-0 text-[22px] font-bold md:text-[26px]">Riwayat transaksi</h1>
           <p className="mb-0 mt-1 text-sm text-teks-redup">Semua pemasukan dan pengeluaran yang dicatat bot.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <PilContoh />
+          <Tombol varian="garis" disabled={semua.length === 0} onClick={() => unduhExcel(hasil)}>
+            Unduh Excel
+          </Tombol>
           <Tombol varian="garis" disabled={semua.length === 0} onClick={() => unduhCsv(hasil)}>
             Unduh CSV
           </Tombol>
         </div>
       </header>
 
-      <Kartu className="flex flex-wrap items-end gap-4 px-5 py-4">
+      <Kartu className="grid grid-cols-2 gap-3 px-4 py-4 md:flex md:flex-wrap md:items-end md:gap-4 md:px-5">
         <Isian id="dari" label="Dari tanggal">
           <input id="dari" type="date" value={f.dari} onChange={(e) => ubah('dari', e.target.value)} className={KOTAK} />
         </Isian>
@@ -125,7 +129,7 @@ export default function Riwayat() {
       {error && <KondisiGagal onUlang={ulang} />}
 
       {!error && (
-        <section className="grid grid-cols-4 gap-4">
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Kartu className="px-[18px] py-4">
             <div className="text-sm text-teks-redup">Jumlah transaksi</div>
             {memuat ? <Kerangka className="mt-2 h-7 w-16" /> : <div className="mt-1 text-2xl font-bold">{ringkas.jumlah}</div>}
@@ -174,8 +178,40 @@ export default function Riwayat() {
       )}
 
       {!error && !memuat && tampil.length > 0 && (
-        <Kartu className="min-w-0 p-5">
-          <div className="overflow-x-auto">
+        <Kartu className="min-w-0 p-4 md:p-5">
+          <ul className="m-0 list-none p-0 md:hidden">
+            {tampil.map((t) => {
+              const batal = t.status === 'dibatalkan'
+              return (
+                <li key={t.nomor} className="flex flex-col gap-1.5 border-b border-garis-tipis py-3 first:pt-0 last:border-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className={`text-sm font-semibold leading-snug ${batal ? 'text-teks-redup line-through' : ''}`}>{t.pesan_asli}</span>
+                    <span className="text-sm font-semibold">
+                      <Nominal transaksi={t} />
+                    </span>
+                  </div>
+                  <div className="text-[13px] text-teks-redup">
+                    {tanggalPendek(t.tanggal)} &middot; {t.kategori}
+                    {t.metode_bayar ? ` · ${t.metode_bayar}` : ''}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px]">
+                    <PilStatus status={t.status} />
+                    {t.jenis === 'keluar' && (
+                      <>
+                        <span>
+                          Uang dari: <UangDari nilai={t.uang_dari} />
+                        </span>
+                        <span>
+                          Untuk: <DipakaiUntuk nilai={t.dipakai_untuk} />
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[880px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-garis text-left text-teks-redup">
@@ -248,7 +284,7 @@ export default function Riwayat() {
       {!error && (
         <p className="m-0 text-[13px] leading-normal text-teks-redup">
           Total masuk dan total keluar tidak menghitung transaksi berstatus Perlu dicek atau Dibatalkan. Transaksi Perlu dicek
-          menunggu konfirmasi owner lewat WhatsApp, dan transaksi yang salah ditandai Dibatalkan, tidak dihapus. Unduh CSV
+          menunggu konfirmasi owner lewat WhatsApp, dan transaksi yang salah ditandai Dibatalkan, tidak dihapus. Unduh Excel dan Unduh CSV
           mengunduh semua baris yang cocok dengan filter, bukan hanya halaman ini.
         </p>
       )}
