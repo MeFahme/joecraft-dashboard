@@ -34,7 +34,10 @@ frontend/    aplikasi React
 backend/     server Express
   database/  db_joecraft.sql (struktur) dan seed_mockup.sql (data contoh)
   src/       routes, controllers, utils
+ai-service/  layanan FastAPI tim AI: membaca pesan transaksi dengan model klasifikasi, balasan klarifikasi dan insight (Gemini)
+backend-flask/ backend Flask buatan tim AI (WhatsApp, Gemini, Google Sheets, ekspor Excel); disimpan utuh, belum dipakai dashboard
 ds-pipeline/ pipeline forecasting dan hasil prediksi dari tim Data Science
+tasks/       rencana implementasi tim AI
 docs/        dokumen kerja tim: dataset mockup, System Requirements, checklist tech stack, daftar tugas
 ```
 
@@ -140,6 +143,11 @@ Semua alamat selain `/api/v1/health` dan `/api/v1/login` butuh header `Authoriza
 - Minggu dihitung **Senin sampai Minggu**. Tanggal memakai zona waktu **WITA**.
 - Pemasukan tidak punya `uang_dari` dan `dipakai_untuk`. Pengeluaran wajib mengisinya.
 - Kategori: Penjualan, Bahan baku, Upah pengrajin, Ongkir, Kemasan, Keperluan pribadi, Lainnya.
+
+## Layanan tim AI
+
+- **`ai-service/`** adalah layanan terpisah (FastAPI, `POST /ai/parse-chat` dan `POST /ai/insight`). Cara menjalankan, daftar model, dan tabel perbandingan ada di [`ai-service/README.md`](ai-service/README.md). Tanpa kunci Gemini, pembacaan pesan tetap jalan dengan model klasifikasi, sedangkan balasan klarifikasi dan insight memakai kalimat cadangan berbasis aturan.
+- **`backend-flask/`** adalah backend Python tim AI yang membaca pesan lewat Gemini dan terhubung ke WhatsApp dan Google Sheets. Dokumentasinya ada di [`docs/PRD_JoECraft_V1.md`](docs/PRD_JoECraft_V1.md). Dashboard memakai backend Express di `backend/`, jadi folder ini belum dipakai. Rencananya, Express memanggil `ai-service`.
 
 ## Status saat ini
 
