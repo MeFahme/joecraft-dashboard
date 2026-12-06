@@ -1,37 +1,37 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { PAKAI_DATA_CONTOH, PERISTIWA_SESI_HABIS } from '../api'
+import { bacaSesi, hapusSesi, simpanSesi } from '../api/sesi'
 import { KonteksAuth } from './konteks'
 
-// SEMENTARA: login belum tersambung ke backend. Email apa pun diterima dan
-// hanya diingat di browser. Nanti diganti dengan pemanggilan ke API login.
-const KUNCI = 'jc_pengguna'
-
-function bacaTersimpan() {
-  try {
-    return localStorage.getItem(KUNCI)
-  } catch {
+// Mode backend: sesi sah hanya kalau ada token. Mode data contoh: email apa pun diterima.
+function emailTersimpan() {
+  const sesi = bacaSesi()
+  if (!sesi) return null
+  if (!PAKAI_DATA_CONTOH && !sesi.token) {
+    hapusSesi()
     return null
   }
+  return sesi.email
 }
 
 export default function PenyediaAuth({ children }) {
-  const [email, setEmail] = useState(bacaTersimpan)
+  const [email, setEmail] = useState(emailTersimpan)
 
-  const masuk = useCallback((emailBaru) => {
-    try {
-      localStorage.setItem(KUNCI, emailBaru)
-    } catch {
-      // Penyimpanan diblokir: login tetap jalan selama halaman terbuka.
-    }
+  const masuk = useCallback(({ email: emailBaru, token }, ingat = false) => {
+    simpanSesi({ email: emailBaru, token }, ingat)
     setEmail(emailBaru)
   }, [])
 
   const keluar = useCallback(() => {
-    try {
-      localStorage.removeItem(KUNCI)
-    } catch {
-      // Abaikan.
-    }
+    hapusSesi()
     setEmail(null)
+  }, [])
+
+  // Backend menolak token (habis masa berlaku): kembali ke halaman masuk.
+  useEffect(() => {
+    const sesiHabis = () => setEmail(null)
+    window.addEventListener(PERISTIWA_SESI_HABIS, sesiHabis)
+    return () => window.removeEventListener(PERISTIWA_SESI_HABIS, sesiHabis)
   }, [])
 
   const nilai = useMemo(() => ({ email, masuk, keluar }), [email, masuk, keluar])
