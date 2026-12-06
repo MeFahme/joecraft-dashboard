@@ -11,8 +11,8 @@ export default function Layout() {
   const { keluar } = useAuth()
   const navigate = useNavigate()
 
-  const tekanKeluar = () => {
-    keluar()
+  const tekanKeluar = async () => {
+    await keluar()
     navigate('/masuk')
   }
 

@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BULAN_PILIHAN, getDashboard } from '../api'
+import { getBulanTersedia, getDashboard } from '../api'
 import { ArusKasMingguan, DonatKategori, Legenda } from '../components/grafik'
 import { LEGENDA_ARUS_KAS } from '../components/legenda'
-import { DipakaiUntuk, Kartu, Kerangka, Nominal, PilContoh, PilStatus, UangDari } from '../components/dasar'
+import { DipakaiUntuk, Kartu, Kerangka, Nominal, PilContoh, PilStatus, Tombol, UangDari } from '../components/dasar'
 import { KondisiGagal, KondisiKosong, KondisiMemuat } from '../components/kondisi'
+import ModalCatatCepat from '../components/ModalCatatCepat'
 import { useData } from '../hooks/useData'
 import { namaBulan, rupiah, tanggalJam, tanggalPendek } from '../lib/format'
 
 function BacaBot({ t }) {
   if (t.bacaan_bot) return t.bacaan_bot
-  const kat = t.kategori.toLowerCase()
+  const kat = (t.kategori || 'lainnya').toLowerCase()
   if (t.jenis === 'masuk') return `Dibaca sebagai: masuk ${rupiah(t.nominal)}, ${kat}.`
   const dari = t.uang_dari === 'uang_pribadi' ? 'uang pribadi' : 'kas usaha'
   return `Dibaca sebagai: keluar ${rupiah(t.nominal)}, ${kat}, ${dari} untuk ${t.dipakai_untuk}.`
@@ -83,8 +84,18 @@ function KerangkaDashboard() {
 }
 
 export default function Dashboard() {
-  const [bulan, setBulan] = useState(BULAN_PILIHAN[0])
-  const { data, error, memuat, ulang } = useData(getDashboard, [bulan])
+  const { data: daftarBulan, ulang: ulangBulan } = useData(getBulanTersedia)
+  const [bulanDipilih, setBulanDipilih] = useState('')
+  const [modalCatat, setModalCatat] = useState(false)
+
+  const pilihan = daftarBulan ?? []
+  const bulanAktif = bulanDipilih || pilihan[0] || ''
+  const { data, error, memuat, ulang } = useData(getDashboard, [bulanAktif])
+
+  const segarkanSemua = () => {
+    ulangBulan()
+    ulang()
+  }
 
   return (
     <>
@@ -97,35 +108,40 @@ export default function Dashboard() {
               : 'Ringkasan keuangan bulan ini.'}
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
-          <label htmlFor="bulan" className="text-sm text-teks-redup">
-            Bulan
-          </label>
-          <select
-            id="bulan"
-            value={bulan}
-            onChange={(e) => setBulan(e.target.value)}
-            className="rounded-lg border border-garis-tebal bg-white px-3 py-[9px] text-[15px] text-teks"
-          >
-            {BULAN_PILIHAN.map((b) => (
-              <option key={b} value={b}>
-                {namaBulan(b)}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Tombol onClick={() => setModalCatat(true)}>Catat cepat</Tombol>
+          {pilihan.length > 0 && (
+            <>
+              <label htmlFor="bulan" className="text-sm text-teks-redup">
+                Bulan
+              </label>
+              <select
+                id="bulan"
+                value={bulanAktif}
+                onChange={(e) => setBulanDipilih(e.target.value)}
+                className="rounded-lg border border-garis-tebal bg-white px-3 py-[9px] text-[15px] text-teks"
+              >
+                {pilihan.map((b) => (
+                  <option key={b} value={b}>
+                    {namaBulan(b)}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           {data && <span className="text-[13px] text-teks-redup">Diperbarui {data.diperbaruiLabel}</span>}
           <PilContoh />
         </div>
       </header>
 
       {memuat && <KerangkaDashboard />}
-      {error && <KondisiGagal onUlang={ulang} />}
+      {error && <KondisiGagal onUlang={segarkanSemua} />}
 
       {data?.kosong && (
         <Kartu>
           <KondisiKosong ikon="dokumen" judul="Belum ada transaksi bulan ini">
-            Ringkasan akan muncul setelah transaksi dicatat lewat WhatsApp. Pilih bulan lain di kanan atas untuk melihat bulan
-            sebelumnya.
+            Ringkasan akan muncul setelah transaksi dicatat lewat WhatsApp atau tombol Catat cepat. Pilih bulan lain di
+            kanan atas untuk melihat bulan sebelumnya.
           </KondisiKosong>
         </Kartu>
       )}
@@ -136,7 +152,7 @@ export default function Dashboard() {
             <Kartu className="p-[18px]">
               <div className="text-sm text-teks-redup">Saldo kas bisnis</div>
               <div className="mt-1.5 text-[26px] font-bold">{rupiah(data.saldoKas)}</div>
-              <div className="mt-1.5 text-[13px] text-teks-redup">Saldo awal + masuk - keluar</div>
+              <div className="mt-1.5 text-[13px] text-teks-redup">Saldo awal + masuk - keluar kas</div>
             </Kartu>
             <Kartu className="p-[18px]">
               <div className="text-sm text-teks-redup">Pemasukan bulan ini</div>
@@ -199,7 +215,7 @@ export default function Dashboard() {
                       <tr key={t.nomor} className="border-b border-garis-tipis last:border-0">
                         <td className="px-1.5 py-2.5">{tanggalPendek(t.tanggal)}</td>
                         <td className="px-1.5 py-2.5">
-                          {t.keterangan}
+                          {t.keterangan || t.pesan_asli}
                           {t.status === 'perlu_dicek' && <PilStatus status="perlu_dicek" className="ml-1.5" />}
                         </td>
                         <td className="px-1.5 py-2.5">{t.kategori}</td>
@@ -240,6 +256,12 @@ export default function Dashboard() {
           </section>
         </>
       )}
+
+      <ModalCatatCepat
+        terbuka={modalCatat}
+        onTutup={() => setModalCatat(false)}
+        onBerhasil={segarkanSemua}
+      />
     </>
   )
 }

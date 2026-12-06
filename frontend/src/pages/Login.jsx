@@ -7,22 +7,32 @@ const KOTAK_ISI =
   'min-h-11 w-full rounded-lg border border-garis-tebal bg-white px-3.5 py-3 text-base text-teks placeholder:text-teks-mati'
 
 export default function Login() {
-  const { email: sudahMasuk, masuk } = useAuth()
+  const { email: sudahMasuk, memeriksa, masuk } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [sandi, setSandi] = useState('')
+  const [ingat, setIngat] = useState(false)
+  const [memuat, setMemuat] = useState(false)
   const [pesan, setPesan] = useState('')
 
-  if (sudahMasuk) return <Navigate to="/" replace />
+  if (!memeriksa && sudahMasuk) return <Navigate to="/" replace />
 
-  const kirim = (e) => {
+  const kirim = async (e) => {
     e.preventDefault()
     if (!email.trim() || !sandi) {
       setPesan('Isi email dan kata sandi terlebih dahulu.')
       return
     }
-    masuk(email.trim())
-    navigate('/')
+    setMemuat(true)
+    setPesan('')
+    try {
+      await masuk(email.trim(), sandi, ingat)
+      navigate('/')
+    } catch (err) {
+      setPesan(err.message || 'Email atau kata sandi salah.')
+    } finally {
+      setMemuat(false)
+    }
   }
 
   return (
@@ -51,7 +61,7 @@ export default function Login() {
               id="email"
               type="email"
               autoComplete="username"
-              placeholder="nama@email.com"
+              placeholder="owner@joecraft.id"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={KOTAK_ISI}
@@ -75,7 +85,13 @@ export default function Login() {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <label htmlFor="ingat" className="flex items-center gap-2 text-sm">
-              <input id="ingat" type="checkbox" className="m-0 h-[18px] w-[18px]" />
+              <input
+                id="ingat"
+                type="checkbox"
+                checked={ingat}
+                onChange={(e) => setIngat(e.target.checked)}
+                className="m-0 h-[18px] w-[18px]"
+              />
               Ingat saya di perangkat ini
             </label>
             <Link to="/lupa-kata-sandi" className="text-sm font-semibold text-merek hover:text-merek-tautan">
@@ -89,14 +105,14 @@ export default function Login() {
             </p>
           )}
 
-          <Tombol type="submit" className="w-full text-base">
-            Masuk
+          <Tombol type="submit" disabled={memuat} className="w-full text-base">
+            {memuat ? 'Memeriksa...' : 'Masuk'}
           </Tombol>
         </form>
 
         <p className="m-0 text-center text-[13px] leading-normal text-teks-redup">
-          Akun dibuat oleh tim pengembang untuk owner dan admin pencatatan. Pencatatan transaksi dilakukan lewat WhatsApp,
-          bukan di halaman ini.
+          Akun dibuat oleh tim pengembang untuk owner dan admin pencatatan. Pencatatan transaksi dilakukan lewat WhatsApp
+          atau tombol Catat Cepat di dashboard.
         </p>
       </div>
     </div>

@@ -7,7 +7,7 @@ import { LEGENDA_BULANAN } from '../components/legenda'
 import { KondisiGagal, KondisiKosong, KondisiMemuat } from '../components/kondisi'
 import Pagination from '../components/Pagination'
 import { useData } from '../hooks/useData'
-import { angka, rupiah } from '../lib/format'
+import { angka, namaBulan, rupiah } from '../lib/format'
 
 function TrenHarga({ nilai }) {
   if (nilai > 0) return <>&#9650; Naik {nilai}%</>
@@ -48,11 +48,14 @@ function KerangkaEstimasi() {
 
 export default function Estimasi() {
   const { data, error, memuat, ulang } = useData(getPrediksi)
-  const [bahan, setBahan] = useState('Benang sulam')
+  const [bahanPilihan, setBahanPilihan] = useState('Benang sulam')
   const [halaman, setHalaman] = useState(1)
   const [perHalaman, setPerHalaman] = useState(5)
 
   const kosong = !memuat && !error && data === null
+
+  const daftarBahan = Object.keys(data?.harga ?? {})
+  const bahan = daftarBahan.includes(bahanPilihan) ? bahanPilihan : (daftarBahan[0] ?? '')
 
   const belanja = data?.belanja ?? []
   const totalBelanja = belanja.reduce((s, b) => s + b.harga * b.kebutuhan, 0)
@@ -64,16 +67,19 @@ export default function Estimasi() {
 
   const totalKategori = data
     ? data.kategori.reduce(
-        (s, k) => ({ oktober: s.oktober + k.oktober, estimasi: s.estimasi + k.estimasi }),
-        { oktober: 0, estimasi: 0 },
+        (s, k) => ({ lalu: s.lalu + (k.bulan_lalu ?? k.oktober ?? 0), estimasi: s.estimasi + k.estimasi }),
+        { lalu: 0, estimasi: 0 },
       )
     : null
+
+  const labelBulanTarget = data?.bulan ? namaBulan(data.bulan) : 'bulan depan'
+  const labelPembanding = data?.bulan_pembanding || 'Bulan lalu'
 
   return (
     <>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="m-0 text-[26px] font-bold">Estimasi pengeluaran Desember 2026</h1>
+          <h1 className="m-0 text-[26px] font-bold">Estimasi pengeluaran {labelBulanTarget}</h1>
           <p className="mb-0 mt-1 text-sm text-teks-redup">Perkiraan modal yang perlu disiapkan.</p>
         </div>
         <PilContoh />
@@ -93,7 +99,7 @@ export default function Estimasi() {
               </Link>
             }
           >
-            Perkiraan untuk Desember 2026 belum dibuat. Halaman ini akan terisi otomatis setelah perkiraannya tersedia.
+            Minimal diperlukan catatan transaksi dari 2 bulan berbeda agar perkiraan dapat dihitung otomatis.
           </KondisiKosong>
         </Kartu>
       )}
@@ -138,24 +144,30 @@ export default function Estimasi() {
             </Kartu>
 
             <Kartu className="p-5">
-              <h2 className="m-0 text-[17px] font-bold">Harga {bahan.toLowerCase()}</h2>
-              <p className="mb-0 mt-1 text-[13px] text-teks-redup">
-                Per {data.harga[bahan].satuan}, {data.bulan_harga.length} bulan terakhir
-              </p>
-              <GrafikHarga nilai={data.harga[bahan].nilai} bulan={data.bulan_harga} nama={bahan} />
-              <label htmlFor="bahan" className="mt-4 block text-[13px] text-teks-redup">
-                Lihat bahan lain
-              </label>
-              <select
-                id="bahan"
-                value={bahan}
-                onChange={(e) => setBahan(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-garis-tebal bg-white px-3 py-2.5 text-[15px] text-teks"
-              >
-                {Object.keys(data.harga).map((nama) => (
-                  <option key={nama}>{nama}</option>
-                ))}
-              </select>
+              {bahan ? (
+                <>
+                  <h2 className="m-0 text-[17px] font-bold">Harga {bahan.toLowerCase()}</h2>
+                  <p className="mb-0 mt-1 text-[13px] text-teks-redup">
+                    Per {data.harga[bahan].satuan}, {data.bulan_harga.length} bulan terakhir
+                  </p>
+                  <GrafikHarga nilai={data.harga[bahan].nilai} bulan={data.bulan_harga} nama={bahan} />
+                  <label htmlFor="bahan" className="mt-4 block text-[13px] text-teks-redup">
+                    Lihat bahan lain
+                  </label>
+                  <select
+                    id="bahan"
+                    value={bahan}
+                    onChange={(e) => setBahanPilihan(e.target.value)}
+                    className="mt-1.5 w-full rounded-lg border border-garis-tebal bg-white px-3 py-2.5 text-[15px] text-teks"
+                  >
+                    {daftarBahan.map((nama) => (
+                      <option key={nama}>{nama}</option>
+                    ))}
+                  </select>
+                </>
+              ) : (
+                <p className="m-0 text-sm text-teks-redup">Belum ada riwayat harga bahan baku.</p>
+              )}
             </Kartu>
           </section>
 
@@ -167,8 +179,8 @@ export default function Estimasi() {
                   <thead>
                     <tr className="border-b border-garis text-left text-teks-redup">
                       <th className="px-2 py-2.5 font-semibold">Kategori</th>
-                      <th className="px-2 py-2.5 text-right font-semibold">Oktober (Rp)</th>
-                      <th className="px-2 py-2.5 text-right font-semibold">Estimasi Desember (Rp)</th>
+                      <th className="px-2 py-2.5 text-right font-semibold">{labelPembanding} (Rp)</th>
+                      <th className="px-2 py-2.5 text-right font-semibold">Estimasi {labelBulanTarget} (Rp)</th>
                       <th className="px-2 py-2.5 text-right font-semibold">Kisaran (Rp)</th>
                     </tr>
                   </thead>
@@ -176,7 +188,7 @@ export default function Estimasi() {
                     {data.kategori.map((k) => (
                       <tr key={k.nama} className="border-b border-garis-tipis">
                         <td className="px-2 py-3">{k.nama}</td>
-                        <td className="px-2 py-3 text-right">{angka(k.oktober)}</td>
+                        <td className="px-2 py-3 text-right">{angka(k.bulan_lalu ?? k.oktober ?? 0)}</td>
                         <td className="px-2 py-3 text-right font-bold">{angka(k.estimasi)}</td>
                         <td className="px-2 py-3 text-right">
                           {angka(k.rendah)} - {angka(k.tinggi)}
@@ -185,7 +197,7 @@ export default function Estimasi() {
                     ))}
                     <tr>
                       <td className="px-2 py-3 font-bold">Total</td>
-                      <td className="px-2 py-3 text-right font-bold">{angka(totalKategori.oktober)}</td>
+                      <td className="px-2 py-3 text-right font-bold">{angka(totalKategori.lalu)}</td>
                       <td className="px-2 py-3 text-right font-bold">{angka(totalKategori.estimasi)}</td>
                       <td className="px-2 py-3 text-right font-bold">
                         {angka(data.rendah)} - {angka(data.tinggi)}
@@ -206,68 +218,70 @@ export default function Estimasi() {
             </Kartu>
           </section>
 
-          <Kartu className="min-w-0 p-5">
-            <h2 className="m-0 text-[17px] font-bold">Daftar belanja bahan baku Desember</h2>
-            <p className="mb-0 mt-1 text-[13px] text-teks-redup">
-              Perkiraan kebutuhan dikalikan harga terakhir, untuk menyiapkan modal sebelum belanja.
-            </p>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[720px] border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-garis text-left text-teks-redup">
-                    <th className="px-2 py-2.5 font-semibold">Bahan</th>
-                    <th className="px-2 py-2.5 font-semibold">Satuan</th>
-                    <th className="px-2 py-2.5 text-right font-semibold">Harga terakhir (Rp)</th>
-                    <th className="px-2 py-2.5 text-right font-semibold">Perkiraan kebutuhan</th>
-                    <th className="px-2 py-2.5 text-right font-semibold">Estimasi biaya (Rp)</th>
-                    <th className="px-2 py-2.5 font-semibold">Tren harga 3 bulan</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tampil.map((b) => (
-                    <tr key={b.nama} className="border-b border-garis-tipis last:border-0">
-                      <td className="px-2 py-3">{b.nama}</td>
-                      <td className="px-2 py-3">{b.satuan}</td>
-                      <td className="px-2 py-3 text-right">{angka(b.harga)}</td>
-                      <td className="px-2 py-3 text-right">{b.kebutuhan}</td>
-                      <td className="px-2 py-3 text-right font-bold">{angka(b.harga * b.kebutuhan)}</td>
-                      <td className="px-2 py-3">
-                        <TrenHarga nilai={b.tren} />
-                      </td>
+          {belanja.length > 0 && (
+            <Kartu className="min-w-0 p-5">
+              <h2 className="m-0 text-[17px] font-bold">Daftar belanja bahan baku {labelBulanTarget}</h2>
+              <p className="mb-0 mt-1 text-[13px] text-teks-redup">
+                Perkiraan kebutuhan dikalikan harga terakhir, untuk menyiapkan modal sebelum belanja.
+              </p>
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-[720px] border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-garis text-left text-teks-redup">
+                      <th className="px-2 py-2.5 font-semibold">Bahan</th>
+                      <th className="px-2 py-2.5 font-semibold">Satuan</th>
+                      <th className="px-2 py-2.5 text-right font-semibold">Harga terakhir (Rp)</th>
+                      <th className="px-2 py-2.5 text-right font-semibold">Perkiraan kebutuhan</th>
+                      <th className="px-2 py-2.5 text-right font-semibold">Estimasi biaya (Rp)</th>
+                      <th className="px-2 py-2.5 font-semibold">Tren harga 3 bulan</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="mb-0 mt-3 text-sm text-teks-sedang">
-              Subtotal halaman ini {rupiah(subtotal)} dari total bahan baku {rupiah(totalBelanja)} ({belanja.length} bahan).
-            </p>
-
-            <div className="mt-[18px] flex flex-wrap items-center justify-between gap-4 border-t border-garis-tipis pt-4">
-              <div className="flex flex-wrap items-center gap-5 text-sm text-teks-redup">
-                <div className="flex items-center gap-2">
-                  <label htmlFor="baris">Baris per halaman</label>
-                  <select
-                    id="baris"
-                    value={perHalaman}
-                    onChange={(e) => {
-                      setPerHalaman(Number(e.target.value))
-                      setHalaman(1)
-                    }}
-                    className="min-h-11 rounded-lg border border-garis-tebal bg-white px-2.5 py-2 text-sm text-teks"
-                  >
-                    <option value={5}>5</option>
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                  </select>
-                </div>
-                <div>
-                  Menampilkan {mulai + 1}-{mulai + tampil.length} dari {belanja.length} bahan
-                </div>
+                  </thead>
+                  <tbody>
+                    {tampil.map((b) => (
+                      <tr key={b.nama} className="border-b border-garis-tipis last:border-0">
+                        <td className="px-2 py-3">{b.nama}</td>
+                        <td className="px-2 py-3">{b.satuan}</td>
+                        <td className="px-2 py-3 text-right">{angka(b.harga)}</td>
+                        <td className="px-2 py-3 text-right">{b.kebutuhan}</td>
+                        <td className="px-2 py-3 text-right font-bold">{angka(b.harga * b.kebutuhan)}</td>
+                        <td className="px-2 py-3">
+                          <TrenHarga nilai={b.tren} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              <Pagination halaman={halamanAktif} totalHalaman={totalHalaman} onGanti={setHalaman} label="Halaman daftar belanja" />
-            </div>
-          </Kartu>
+              <p className="mb-0 mt-3 text-sm text-teks-sedang">
+                Subtotal halaman ini {rupiah(subtotal)} dari total bahan baku {rupiah(totalBelanja)} ({belanja.length} bahan).
+              </p>
+
+              <div className="mt-[18px] flex flex-wrap items-center justify-between gap-4 border-t border-garis-tipis pt-4">
+                <div className="flex flex-wrap items-center gap-5 text-sm text-teks-redup">
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="baris">Baris per halaman</label>
+                    <select
+                      id="baris"
+                      value={perHalaman}
+                      onChange={(e) => {
+                        setPerHalaman(Number(e.target.value))
+                        setHalaman(1)
+                      }}
+                      className="min-h-11 rounded-lg border border-garis-tebal bg-white px-2.5 py-2 text-sm text-teks"
+                    >
+                      <option value={5}>5</option>
+                      <option value={10}>10</option>
+                      <option value={20}>20</option>
+                    </select>
+                  </div>
+                  <div>
+                    Menampilkan {mulai + 1}-{mulai + tampil.length} dari {belanja.length} bahan
+                  </div>
+                </div>
+                <Pagination halaman={halamanAktif} totalHalaman={totalHalaman} onGanti={setHalaman} label="Halaman daftar belanja" />
+              </div>
+            </Kartu>
+          )}
 
           <p className="m-0 text-[13px] leading-normal text-teks-redup">{data.metode}</p>
         </>

@@ -9,7 +9,14 @@ import LupaSandi from './pages/LupaSandi'
 import Riwayat from './pages/Riwayat'
 
 function RutePrivat() {
-  const { email } = useAuth()
+  const { email, memeriksa } = useAuth()
+  if (memeriksa) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-latar text-sm text-teks-redup">
+        Memeriksa sesi masuk...
+      </div>
+    )
+  }
   return email ? <Outlet /> : <Navigate to="/masuk" replace />
 }
 

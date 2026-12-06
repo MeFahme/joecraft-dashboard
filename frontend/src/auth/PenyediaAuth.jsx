@@ -1,39 +1,62 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { KonteksAuth } from './konteks'
 
-// SEMENTARA: login belum tersambung ke backend. Email apa pun diterima dan
-// hanya diingat di browser. Nanti diganti dengan pemanggilan ke API login.
-const KUNCI = 'jc_pengguna'
-
-function bacaTersimpan() {
-  try {
-    return localStorage.getItem(KUNCI)
-  } catch {
-    return null
-  }
-}
-
 export default function PenyediaAuth({ children }) {
-  const [email, setEmail] = useState(bacaTersimpan)
+  const [pengguna, setPengguna] = useState(null)
+  const [memeriksa, setMemeriksa] = useState(true)
 
-  const masuk = useCallback((emailBaru) => {
-    try {
-      localStorage.setItem(KUNCI, emailBaru)
-    } catch {
-      // Penyimpanan diblokir: login tetap jalan selama halaman terbuka.
+  useEffect(() => {
+    let batal = false
+    fetch('/api/auth/me', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!batal) setPengguna(data?.user ?? null)
+      })
+      .catch(() => {
+        if (!batal) setPengguna(null)
+      })
+      .finally(() => {
+        if (!batal) setMemeriksa(false)
+      })
+    return () => {
+      batal = true
     }
-    setEmail(emailBaru)
   }, [])
 
-  const keluar = useCallback(() => {
-    try {
-      localStorage.removeItem(KUNCI)
-    } catch {
-      // Abaikan.
+  const masuk = useCallback(async (email, password, remember = false) => {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ email, password, remember }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(data.error || 'Gagal masuk. Periksa email dan kata sandi Anda.')
     }
-    setEmail(null)
+    setPengguna(data.user)
+    return data.user
   }, [])
 
-  const nilai = useMemo(() => ({ email, masuk, keluar }), [email, masuk, keluar])
+  const keluar = useCallback(async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' })
+    } catch {
+      // Abaikan error jaringan saat logout; tetap bersihkan state lokal.
+    }
+    setPengguna(null)
+  }, [])
+
+  const nilai = useMemo(
+    () => ({
+      email: pengguna?.email ?? null,
+      pengguna,
+      memeriksa,
+      masuk,
+      keluar,
+    }),
+    [pengguna, memeriksa, masuk, keluar],
+  )
+
   return <KonteksAuth.Provider value={nilai}>{children}</KonteksAuth.Provider>
 }
