@@ -1,0 +1,8 @@
+{
+  "artifact_file": "model_bundle.joblib",
+  "model_version": "tfidf_random_forest_v1",
+  "sha256": "ec5c5c9831524e87b5ce7cc6fe8e8a833fe22f95a050ac6e6f845a62b7d064e8",
+  "trained_at": "2026-12-06T04:58:08.939530+00:00",
+  "dataset_source": "Bootstrap Excel (Mockup_Dataset_JoECraft_Hybrid_MVP.xlsx - sheet Transaksi)",
+  "num_samples": 139
+}
