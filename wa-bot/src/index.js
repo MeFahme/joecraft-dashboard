@@ -1,4 +1,5 @@
 import { create } from '@open-wa/wa-automate'
+import pengaturanBrowser from '@open-wa/wa-automate/dist/config/puppeteer.config.js'
 import { JoECraftApiClient } from './apiClient.js'
 import { loadConfig } from './config.js'
 import { createMessageHandler } from './handler.js'
@@ -15,6 +16,9 @@ async function start() {
     `• Allowlist  : ${config.allowedNumbers.size ? [...config.allowedNumbers].join(', ') : 'Semua chat pribadi (mode dev lokal)'}`,
   )
   console.log('Scan QR Code di terminal menggunakan WhatsApp nomor bot (+62 821-8972-3884)...\n')
+
+  // Opsi customUserAgent milik OpenWA hanya berlaku di mode Docker, jadi penanda bawaan library diganti langsung.
+  pengaturanBrowser.useragent = config.userAgent
 
   const client = await create({
     sessionId: config.sessionId,
