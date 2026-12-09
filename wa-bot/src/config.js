@@ -10,11 +10,13 @@ export function normalizePhone(raw) {
 function detectChromePath(explicitPath) {
   if (explicitPath && fs.existsSync(explicitPath)) return explicitPath
   const candidates = [
+    // Chrome yang dipasang hanya untuk satu akun Windows ada di AppData, bukan di Program Files.
+    process.env.LOCALAPPDATA && `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`,
     'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
     'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
     'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
   ]
-  return candidates.find((p) => fs.existsSync(p)) || undefined
+  return candidates.filter(Boolean).find((p) => fs.existsSync(p)) || undefined
 }
 
 export function loadConfig(env = process.env) {

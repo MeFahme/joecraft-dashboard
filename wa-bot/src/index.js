@@ -32,7 +32,8 @@ async function start() {
     qrTimeout: 0,
     cacheEnabled: false,
     sessionDataPath: './session',
-    chromiumArgs: ['--no-sandbox', '--disable-setuid-sandbox'],
+    // Argumen ini hanya diperlukan di Linux/Docker. Di Windows, library memperingatkan bahwa argumen ini bisa mengganggu sesi.
+    ...(process.platform === 'linux' ? { chromiumArgs: ['--no-sandbox', '--disable-setuid-sandbox'] } : {}),
   })
 
   console.log('OpenWA Bot Jo-E Craft aktif dan siap menerima pesan!')
