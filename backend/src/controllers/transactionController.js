@@ -1,4 +1,6 @@
 const db = require('../config/db');
+const { rapikanBaris } = require('../utils/batch');
+const { waktuSekarangWITA } = require('../utils/helpers');
 
 
 // Kolom yang dikirim ke frontend. Tanggal diformat di SQL (bukan lewat objek Date) supaya
@@ -50,6 +52,39 @@ exports.createTransaction = async (req, res) => {
       status: 'error',
       message: 'Gagal menyimpan transaksi ke database',
     });
+  }
+};
+
+// 2b. Menyimpan beberapa transaksi sekaligus dari bot WhatsApp (POST /api/v1/transactions/batch).
+// Semua baris disimpan dalam satu perintah SQL, jadi berhasil semua atau gagal semua.
+exports.createBatch = async (req, res) => {
+  try {
+    const waktu = waktuSekarangWITA();
+    const baris = req.body.transaksi.map((t) => rapikanBaris(t, waktu)).filter(Boolean);
+    if (baris.length === 0) {
+      return res.status(422).json({ status: 'error', message: 'Tidak ada transaksi valid untuk disimpan.' });
+    }
+
+    const KOLOM_ISI = ['tanggal', 'jam', 'pesan_asli', 'keterangan', 'kategori', 'jenis', 'nominal', 'uang_dari', 'dipakai_untuk', 'metode_bayar', 'status', 'bacaan_bot'];
+    const nilai = [];
+    const tanda = baris.map((b, i) => {
+      nilai.push(...KOLOM_ISI.map((k) => b[k]));
+      return `(${KOLOM_ISI.map((_, j) => `$${i * KOLOM_ISI.length + j + 1}`).join(', ')})`;
+    });
+
+    const { rows } = await db.query(
+      `INSERT INTO transactions (${KOLOM_ISI.join(', ')}) VALUES ${tanda.join(', ')} RETURNING id`,
+      nilai
+    );
+
+    return res.status(201).json({
+      status: 'success',
+      message: `${rows.length} transaksi berhasil disimpan`,
+      data: baris.map((b, i) => ({ nomor: rows[i].id, ...b })),
+    });
+  } catch (error) {
+    console.error('Error creating batch transactions:', error);
+    return res.status(500).json({ status: 'error', message: 'Gagal menyimpan transaksi ke database' });
   }
 };
 

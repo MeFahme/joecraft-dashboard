@@ -35,8 +35,10 @@ export function loadConfig(env = process.env) {
     rateLimitPerMin: Number(env.WA_RATE_LIMIT_PER_MIN || 15),
     aiServiceUrl: (env.AI_SERVICE_URL || 'http://127.0.0.1:8001').replace(/\/+$/, ''),
     aiServiceApiKey: env.AI_SERVICE_API_KEY || '',
-    backendUrl: (env.BACKEND_URL || 'http://127.0.0.1:8000').replace(/\/+$/, ''),
-    backendEmail: env.BACKEND_LOGIN_EMAIL || 'owner@joecraft.id',
-    backendPassword: env.BACKEND_LOGIN_PASSWORD || 'joecraft123',
+    // Backend Express + PostgreSQL (yang juga dibaca dashboard). Kunci ini sama dengan BOT_API_KEY di backend/.env.
+    backendUrl: (env.BACKEND_URL || 'http://127.0.0.1:5000').replace(/\/+$/, ''),
+    backendApiKey: env.BACKEND_API_KEY || '',
+    // Opsional: tautan Google Sheets untuk perintah /sheet (sinkronisasi otomatis ke Sheets ditunda).
+    sheetsUrl: env.GOOGLE_SHEETS_URL || '',
   }
 }

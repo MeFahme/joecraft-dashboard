@@ -7,17 +7,20 @@ const sama = (a, b) => {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 };
 
+// Rute yang boleh dipakai bot WhatsApp dengan kunci BOT_API_KEY (selain ini tetap wajib login).
+const RUTE_BOT = new Set(['POST /transactions', 'POST /transactions/batch', 'GET /summary', 'GET /export.xlsx']);
+
 /**
  * Semua rute setelah middleware ini butuh login.
  * Dua cara masuk:
- *  1. Header "Authorization: Bearer <token>" dari POST /api/login (dashboard).
- *  2. Header "x-api-key" yang sama dengan BOT_API_KEY, hanya untuk POST /api/transactions (bot WhatsApp).
+ *  1. Header "Authorization: Bearer <token>" dari POST /api/v1/login (dashboard).
+ *  2. Header "x-api-key" yang sama dengan BOT_API_KEY, hanya untuk RUTE_BOT di atas (bot WhatsApp).
  *     Kalau BOT_API_KEY tidak diisi, cara ini mati.
  */
 function wajibMasuk(req, res, next) {
   const kunciBot = process.env.BOT_API_KEY;
   const kirimKunci = req.get('x-api-key');
-  if (kunciBot && kirimKunci && req.method === 'POST' && req.path === '/transactions' && sama(kirimKunci, kunciBot)) {
+  if (kunciBot && kirimKunci && RUTE_BOT.has(`${req.method} ${req.path}`) && sama(kirimKunci, kunciBot)) {
     return next();
   }
 

@@ -23,6 +23,9 @@ const PESAN = {
   'any.only': '{#label} tidak dikenal.',
   'any.invalid': '{#label} harus berbeda dari yang lama.',
   'object.min': 'Tidak ada data yang diubah.',
+  'array.min': '{#label} tidak boleh kosong.',
+  'array.max': '{#label} maksimal {#limit} baris per kiriman.',
+  'array.base': '{#label} harus berupa daftar.',
   'tanggal.tidakValid': '{#label} bukan tanggal yang valid.',
 };
 
@@ -85,6 +88,11 @@ const transaksiUbah = Joi.object({
   keterangan: Joi.string().trim().max(255).allow('').label('Keterangan'),
 }).min(1);
 
+// Kiriman bot WhatsApp: hanya bentuk luarnya yang diperiksa di sini. Isi tiap baris dirapikan oleh utils/batch.js.
+const transaksiBatch = Joi.object({
+  transaksi: Joi.array().items(Joi.object().unknown(true)).min(1).max(20).required().label('Daftar transaksi'),
+});
+
 const idTransaksi = Joi.object({
   id: Joi.number().integer().positive().required().label('Nomor transaksi'),
 });
@@ -110,4 +118,4 @@ function validasi(skema, bagian = 'body') {
   };
 }
 
-module.exports = { validasi, skema: { login, gantiPassword, transaksiBaru, transaksiUbah, idTransaksi } };
+module.exports = { validasi, skema: { login, gantiPassword, transaksiBaru, transaksiBatch, transaksiUbah, idTransaksi } };

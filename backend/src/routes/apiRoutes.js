@@ -7,9 +7,11 @@ const { validasi, skema } = require('../validation/skema');
 const { login, gantiPassword } = require('../controllers/authController');
 const { getSummary } = require('../controllers/summaryController');
 const { getForecast } = require('../controllers/forecastController');
+const { exportExcel } = require('../controllers/exportController');
 const {
   getAllTransactions,
   createTransaction,
+  createBatch,
   updateTransaction,
   deleteTransaction,
 } = require('../controllers/transactionController');
@@ -25,6 +27,8 @@ router.get('/forecast', getForecast);
 
 router.get('/transactions', getAllTransactions);
 router.post('/transactions', validasi(skema.transaksiBaru), createTransaction);
+router.post('/transactions/batch', validasi(skema.transaksiBatch), createBatch);
+router.get('/export.xlsx', exportExcel);
 router.put('/transactions/:id', validasi(skema.idTransaksi, 'params'), validasi(skema.transaksiUbah), updateTransaction);
 router.delete('/transactions/:id', validasi(skema.idTransaksi, 'params'), deleteTransaction);
 

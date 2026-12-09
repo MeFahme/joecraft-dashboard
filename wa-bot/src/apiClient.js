@@ -1,45 +1,30 @@
 /**
  * HTTP Client untuk menghubungkan OpenWA ke:
  * 1) ai-service (FastAPI): /ai/parse-chat & /ai/insight dengan header X-API-Key
- * 2) backend (Flask): /api/auth/login, /api/transaksi/batch, /api/summary, /api/export.xlsx, /api/sheets/status
+ * 2) backend Express + PostgreSQL (database yang sama dengan dashboard), dengan header x-api-key:
+ *    POST /api/v1/transactions/batch, GET /api/v1/summary, GET /api/v1/export.xlsx
  */
 
 export class JoECraftApiClient {
   constructor(config) {
     this.config = config
-    this.sessionCookie = null
   }
 
-  async _ensureBackendAuth() {
-    if (this.sessionCookie) return
-    const res = await fetch(`${this.config.backendUrl}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: this.config.backendEmail,
-        password: this.config.backendPassword,
-        remember: true,
-      }),
-    })
-    if (!res.ok) {
-      throw new Error(`Gagal login ke backend (${res.status}). Pastikan backend Flask berjalan.`)
+  async _backendFetch(path, options = {}) {
+    if (!this.config.backendApiKey) {
+      throw new Error('BACKEND_API_KEY belum diisi di wa-bot/.env (samakan dengan BOT_API_KEY di backend/.env).')
     }
-    const setCookie = res.headers.get('set-cookie')
-    if (setCookie) {
-      this.sessionCookie = setCookie.split(';')[0]
+    let res
+    try {
+      res = await fetch(`${this.config.backendUrl}/api/v1${path}`, {
+        ...options,
+        headers: { ...(options.headers || {}), 'x-api-key': this.config.backendApiKey },
+      })
+    } catch {
+      throw new Error(`Backend tidak bisa dihubungi di ${this.config.backendUrl}. Pastikan server Express menyala.`)
     }
-  }
-
-  async _backendFetch(path, options = {}, retried = false) {
-    await this._ensureBackendAuth()
-    const headers = {
-      ...(options.headers || {}),
-      ...(this.sessionCookie ? { Cookie: this.sessionCookie } : {}),
-    }
-    const res = await fetch(`${this.config.backendUrl}${path}`, { ...options, headers })
-    if (res.status === 401 && !retried) {
-      this.sessionCookie = null
-      return this._backendFetch(path, options, true)
+    if (res.status === 401) {
+      throw new Error('Backend menolak kunci bot (401). Samakan BACKEND_API_KEY dengan BOT_API_KEY di backend/.env.')
     }
     return res
   }
@@ -61,25 +46,25 @@ export class JoECraftApiClient {
   }
 
   async saveBatch(transaksi) {
-    const res = await this._backendFetch('/api/transaksi/batch', {
+    const res = await this._backendFetch('/transactions/batch', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ transaksi, sumber: 'whatsapp' }),
+      body: JSON.stringify({ transaksi }),
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
-      throw new Error(data.error || `Gagal menyimpan ke database (${res.status})`)
+      throw new Error(data.message || `Gagal menyimpan ke database (${res.status})`)
     }
-    return data.rows || []
+    return data.data || []
   }
 
   async getSummary() {
-    const res = await this._backendFetch('/api/summary')
-    const data = await res.json().catch(() => ({}))
+    const res = await this._backendFetch('/summary?bulan=terkini')
+    const body = await res.json().catch(() => ({}))
     if (!res.ok) {
-      throw new Error(data.error || `Gagal memuat ringkasan (${res.status})`)
+      throw new Error(body.message || `Gagal memuat ringkasan (${res.status})`)
     }
-    return data
+    return body.data
   }
 
   async getInsight(summary) {
@@ -109,9 +94,10 @@ export class JoECraftApiClient {
   }
 
   async getExcelFile() {
-    const res = await this._backendFetch('/api/export.xlsx')
+    const res = await this._backendFetch('/export.xlsx?bulan=terkini')
     if (!res.ok) {
-      throw new Error(`Gagal membuat file Excel (${res.status})`)
+      const body = await res.json().catch(() => ({}))
+      throw new Error(body.message || `Gagal membuat file Excel (${res.status})`)
     }
     const buf = Buffer.from(await res.arrayBuffer())
     const today = new Date().toISOString().slice(0, 10).replace(/-/g, '')
@@ -122,8 +108,6 @@ export class JoECraftApiClient {
   }
 
   async getSheetsStatus() {
-    const res = await this._backendFetch('/api/sheets/status')
-    if (!res.ok) return { configured: false, spreadsheet_url: null }
-    return res.json()
+    return { configured: Boolean(this.config.sheetsUrl), spreadsheet_url: this.config.sheetsUrl || null }
   }
 }

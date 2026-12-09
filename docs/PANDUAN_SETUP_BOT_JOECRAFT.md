@@ -1,8 +1,8 @@
 # Panduan Setup & Aktivasi Bot WhatsApp Jo-E Craft (OpenWA + AI Service + Dashboard)
 
-Dokumen ini adalah panduan langkah demi langkah untuk menyalakan seluruh sistem **Jo-E Craft** di komputer lokal agar **Bot WhatsApp (`+62 821-8972-3884`)** aktif, bisa menerima pesan transaksi, membalas klarifikasi Gemini AI, menyimpan ke database/Google Sheets, mengirim file Excel (`.xlsx`) rapi, dan langsung tampil di Dashboard React.
+Dokumen ini adalah panduan langkah demi langkah untuk menyalakan seluruh sistem **Jo-E Craft** di komputer lokal agar **Bot WhatsApp (`+62 821-8972-3884`)** aktif, bisa menerima pesan transaksi, membalas klarifikasi Gemini AI, menyimpan ke database, mengirim file Excel (`.xlsx`) rapi, dan langsung tampil di Dashboard React.
 
-> **Catatan penyesuaian untuk repo `main` (dashboard + backend Express):** di panduan ini folder `backend/` berarti **backend Flask**. Di `main`, folder itu bernama **`backend-flask/`** (sedangkan `backend/` berisi Express + PostgreSQL untuk dashboard). Jadi ganti `cd ...\backend` menjadi `cd ...\backend-flask` pada Bagian 2. Saat ini bot WhatsApp menyimpan ke database Flask, dan dashboard `frontend/` membaca dari Express, sehingga keduanya belum memakai database yang sama (lihat README bagian "Layanan tim AI").
+> **Catatan untuk repo `main` (dashboard + backend Express):** panduan awal dari Dwiki (arsip: `PANDUAN_SETUP_BOT_JOECRAFT_versi-awal-flask.pdf`) menyambungkan bot ke backend Flask. Versi ini sudah disesuaikan: bot menyimpan ke **backend Express + PostgreSQL** (folder `backend/`), yaitu database yang sama dengan dashboard, sehingga transaksi dari WhatsApp langsung muncul di Dashboard dan Riwayat. Backend Flask (`backend-flask/`) tidak dipakai di alur ini. Pengiriman ke Google Sheets ditunda.
 
 ---
 
@@ -10,6 +10,7 @@ Dokumen ini adalah panduan langkah demi langkah untuk menyalakan seluruh sistem 
 Pastikan di laptop/komputer sudah terpasang:
 - **Python 3.10+** (`python --version`)
 - **Node.js 20+** (`node --version`)
+- **PostgreSQL** (database dashboard, lihat `README.md`)
 - **Google Chrome** (atau Microsoft Edge) untuk sesi OpenWA
 - **API Key Gemini** dari Google AI Studio (`https://aistudio.google.com`)
 - **HP dengan WhatsApp nomor bot** (`+62 821-8972-3884`) untuk scan QR Code
@@ -45,34 +46,30 @@ Verifikasi: buka `http://127.0.0.1:8001/health` → harus muncul `{"status":"ok"
 
 ---
 
-## 2. Setup & Jalankan `backend/` (Flask + Database — Port `8000`)
+## 2. Setup & Jalankan `backend/` (Express + PostgreSQL — Port `5000`)
 
-Buka **Terminal 2**:
+Siapkan database dan backend seperti di [`README.md`](../README.md) (buat database `db_joecraft`, jalankan `db_joecraft.sql` dan `seed_mockup.sql`). Lalu di **Terminal 2**:
 ```powershell
 cd capstone_asah_joecraft\backend
-python -m venv .venv
-.\.venv\Scripts\activate
-pip install -r requirements.txt
+npm install
 copy .env.example .env
 ```
 
-Buka `backend/.env` lalu atur:
-- `GEMINI_API_KEY=<isi_api_key_gemini_anda>`
-- *(Opsional — untuk Google Sheets 2 Arah)*:
-  - `GOOGLE_SHEETS_ENABLED=true`
-  - `GOOGLE_SHEETS_SPREADSHEET_ID=<id_spreadsheet_dari_url>`
-  - Simpan file JSON Service Account Google Cloud di `backend/service-account.json`, lalu share Google Sheets ke email `client_email` di JSON tersebut sebagai **Editor**.
+Buka `backend/.env` lalu isi:
+- `DB_PASSWORD=<kata sandi PostgreSQL Anda>`
+- `JWT_SECRET=<min. 32 karakter acak>` dan `BOT_API_KEY=<min. 24 karakter acak>`. Buat keduanya dengan:
+  ```powershell
+  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  ```
+- *(Opsional, hanya untuk demo dengan data mockup yang berhenti 9 Nov 2026)* `TANGGAL_ACUAN=2026-11-09` agar transaksi dari bot masuk ke bulan yang sama dengan data contoh.
 
-Impor data awal (opsional, aman jika dijalankan ulang):
-```powershell
-python scripts\import_excel.py ..\data\Mockup_Dataset_JoECraft_Hybrid_MVP.xlsx
-```
+Buat akun login dashboard (kata sandi diketik di terminal): `node scripts/buat_pengguna.js owner@joecraft.id "Pemilik"`
 
 Jalankan server `backend`:
 ```powershell
-python app.py
+npm start
 ```
-Verifikasi: buka `http://127.0.0.1:8000/api/health` → harus muncul `{"ok":true,"service":"joecraft-backend"}`.
+Verifikasi: buka `http://127.0.0.1:5000/api/v1/health` → harus muncul `{"status":"success",...}`.
 
 ---
 
@@ -98,9 +95,9 @@ WA_ALLOWED_NUMBERS=
 AI_SERVICE_URL=http://127.0.0.1:8001
 AI_SERVICE_API_KEY=dev-local-only-ganti-kunci-min-32-karakter-di-prod
 
-BACKEND_URL=http://127.0.0.1:8000
-BACKEND_LOGIN_EMAIL=owner@joecraft.id
-BACKEND_LOGIN_PASSWORD=joecraft123
+BACKEND_URL=http://127.0.0.1:5000
+# Harus sama persis dengan BOT_API_KEY di backend/.env
+BACKEND_API_KEY=<isi sama dengan BOT_API_KEY>
 ```
 
 Jalankan bot:
@@ -128,9 +125,7 @@ npm install
 npm run dev
 ```
 1. Buka `http://localhost:5173`.
-2. Login dengan akun lokal default:
-   - **Email:** `owner@joecraft.id`
-   - **Kata sandi:** `joecraft123`
+2. Login dengan akun yang dibuat di Bagian 2 (`scripts/buat_pengguna.js`). Isi `frontend/.env` dengan `VITE_API_URL=http://localhost:5000/api/v1` agar dashboard membaca backend.
 
 ---
 
@@ -141,13 +136,13 @@ Dari HP lain (nomor owner/tester), kirim pesan berikut ke nomor bot **`+62 821-8
 | Pesan Uji ke Bot WA | Hasil yang Diharapkan |
 |---|---|
 | `/help` | Bot membalas panduan singkat cara pakai & daftar perintah |
-| `jual pouch ulap doyo 2 tunai 1jt3` | Bot membalas transaksi tercatat (`Rp1.300.000`, `Penjualan`, `masuk`) + tersimpan ke DB & langsung muncul di Dashboard/Riwayat |
+| `jual pouch ulap doyo 2 tunai 1jt3` | Bot membalas transaksi tercatat (`Rp1.300.000`, `Penjualan`, `masuk`) + tersimpan ke PostgreSQL & langsung muncul di Dashboard/Riwayat |
 | `pake uang pribadi beli pewarna 320rb` | Bot mencatat pengeluaran usaha dari `uang_pribadi` → masuk ke kartu **Dana tercampur** di Dashboard |
 | `bayar tadi 75` | Bot menandai status `perlu_dicek` dan membalas **pertanyaan klarifikasi natural dari Gemini** |
 | `/rekap` | Bot membalas ringkasan saldo kas, pemasukan, pengeluaran bisnis, dan dana tercampur |
 | `/insight` | Bot membalas narasi saran & peringatan keuangan dari Gemini AI |
 | `/excel` | Bot mengirim langsung file **Excel (`.xlsx`) rapi** (2 sheet: `Transaksi` & `Ringkasan`) di chat WA |
-| `/sheet` | Bot mengirim link Google Sheets (jika Google Sheets sync sudah diaktifkan) |
+| `/sheet` | Bot mengirim link Google Sheets bila `GOOGLE_SHEETS_URL` diisi di `wa-bot/.env`; jika tidak, bot menyarankan `/excel` |
 
 ---
 
@@ -156,7 +151,8 @@ Dari HP lain (nomor owner/tester), kirim pesan berikut ke nomor bot **`+62 821-8
 | Masalah | Solusi |
 |---|---|
 | QR Code tidak muncul / timeout saat `npm start` | Pastikan Google Chrome terpasang, `WA_USE_CHROME=true`, dan `WA_HEADLESS=false` di `wa-bot/.env`. Hapus folder `wa-bot/session/` lalu jalankan `npm start` ulang. |
-| Bot membalas *"belum terhubung ke server AI"* | Pastikan Terminal 1 (`ai-service` port `8001`) dan Terminal 2 (`backend` port `8000`) sedang menyala, dan `AI_SERVICE_API_KEY` di `wa-bot/.env` sama persis dengan di `ai-service/.env`. |
+| Bot membalas *"belum terhubung ke server AI"* | Pastikan Terminal 1 (`ai-service` port `8001`) dan Terminal 2 (`backend` port `5000`) sedang menyala, dan `AI_SERVICE_API_KEY` di `wa-bot/.env` sama persis dengan di `ai-service/.env`. |
 | Chat masuk tapi bot diam saja | Cek apakah chat dikirim di grup (bot sengaja mengabaikan grup) atau nomor pengirim belum dimasukkan ke `WA_ALLOWED_NUMBERS` di `wa-bot/.env`. |
 | Balasan klarifikasi / `/insight` memakai kalimat template | Cek `GEMINI_API_KEY` di `ai-service/.env` (pastikan aktif dan ada koneksi internet). |
+| Bot membalas *"Backend menolak kunci bot (401)"* atau *"BACKEND_API_KEY belum diisi"* | Isi `BACKEND_API_KEY` di `wa-bot/.env` sama persis dengan `BOT_API_KEY` di `backend/.env`, lalu restart backend dan bot. |
 | Jangan pernah commit file `.env` atau folder `wa-bot/session/` | Keduanya sudah masuk `.gitignore` agar API key dan sesi WhatsApp bot tidak bocor ke GitHub. |
