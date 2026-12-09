@@ -60,3 +60,8 @@ test('nominal tidak masuk akal tidak disimpan apa adanya', () => {
   assert.equal(rapikanBaris({ pesan_asli: 'x', jenis: 'masuk', nominal: 1e15 }, waktu).nominal, 0);
   assert.equal(rapikanBaris({ pesan_asli: 'x', jenis: 'masuk', nominal: '1300000' }, waktu).nominal, 1300000);
 });
+
+test('keterangan kosong diisi pesan asli', () => {
+  assert.equal(rapikanBaris({ pesan_asli: 'jual pouch 2 tunai 1jt3', jenis: 'masuk', nominal: 1300000 }, waktu).keterangan, 'jual pouch 2 tunai 1jt3');
+  assert.equal(rapikanBaris({ pesan_asli: 'x', keterangan: 'Jual pouch', jenis: 'masuk', nominal: 1 }, waktu).keterangan, 'Jual pouch');
+});

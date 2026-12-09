@@ -49,7 +49,8 @@ function rapikanBaris(mentah, waktu) {
     tanggal: waktu.tanggal,
     jam: waktu.jam,
     pesan_asli: pesanAsli,
-    keterangan: teks(mentah.keterangan, 255) ?? '',
+    // Keterangan kosong diisi pesan asli supaya kolom Keterangan di dashboard tidak kosong.
+    keterangan: teks(mentah.keterangan, 255) ?? pesanAsli.slice(0, 255),
     kategori,
     jenis,
     nominal,
