@@ -44,18 +44,18 @@ Diimplementasikan di [app/preprocessing.py](app/preprocessing.py) (`preprocess_c
 Evaluasi dilakukan pada dataset & skema validasi yang identik (**Stratified K-Fold Cross-Validation** + **Hold-out 20% Test Split**) menggunakan metrik yang sama: **Accuracy**, **Macro F1-Score**, dan **Rata-rata Latency Inferensi (ms)**.
 
 <!-- BENCHMARK_TABLE_START -->
-**Dataset uji saat ini:** Bootstrap Excel (`Mockup_Dataset_JoECraft_Hybrid_MVP.xlsx` — sheet `Transaksi`, **139 transaksi berlabel**).
+**Dataset uji saat ini:** `data/dataset_chat_umkm.csv` (**139 transaksi berlabel**, 7 kategori, 2 jenis arus kas).
 
 | Model / Konfigurasi | CV Accuracy | CV Macro F1 | Hold-out Test Macro F1 | Rata-rata Latency / pesan |
 |---|---:|---:|---:|---:|
-| **TF-IDF (word+char) + Random Forest** *(Pemenang)* | **1.0000** | **1.0000** | **1.0000** | **1.001 ms** |
-| TF-IDF (word+char) + Logistic Regression | 0.9856 | 0.9750 | 1.0000 | 0.081 ms |
-| TF-IDF (word+char) + Calibrated LinearSVC | 0.9856 | 0.9750 | 1.0000 | 0.145 ms |
+| **TF-IDF (word+char) + Random Forest** *(Pemenang)* | **1.0000** | **1.0000** | **1.0000** | **5.120 ms** |
+| TF-IDF (word+char) + Logistic Regression | 0.9856 | 0.9750 | 1.0000 | 0.479 ms |
+| TF-IDF (word+char) + Calibrated LinearSVC | 0.9856 | 0.9750 | 1.0000 | 1.108 ms |
 
 **Alasan Pemilihan Model Pemenang (`tfidf_random_forest_v1`):**
-1. **CV Macro F1 tertinggi (`1.0000`)** dibandingkan Logistic Regression (`0.9750`) dan LinearSVC (`0.9750`), menandakan pemisahan kelas yang lebih akurat termasuk pada kelas kategori minoritas (mis. `Kemasan`, `Keperluan pribadi`, `Lainnya`).
-2. **Latency sangat ringan (`~1.0 ms/pesan`)** dan ukuran artefak kecil sehingga mudah di-deploy di server gratis/RAM 512MB tanpa GPU.
-3. **Catatan Evaluasi Jujur:** Skor sempurna pada dataset bootstrap disebabkan pola kalimat di dataset mockup masih cukup seragam (139 baris). Ketika `dataset_chat_umkm.csv` final yang lebih variatif dari tim Data Science siap, jalankan ulang `python training/train.py --data ../data/dataset_chat_umkm.csv` untuk memperbarui tabel dan pemenang secara otomatis.
+1. **CV Macro F1 tertinggi (`1.0000`)** dibandingkan Logistic Regression (`0.9750`) dan LinearSVC (`0.9750`), menandakan pemisahan kelas yang lebih akurat termasuk pada kelas kategori minoritas (mis. `Kemasan` 6 baris, `Keperluan pribadi` 6 baris).
+2. **Latency tetap sangat ringan (`~5.1 ms/pesan`)** dan ukuran artefak kecil sehingga mudah di-deploy di server gratis/RAM 512MB tanpa GPU.
+3. **Catatan Evaluasi Jujur:** Skor tinggi pada dataset 139 baris ini juga dipengaruhi pola kalimat transaksi Jo-E Craft yang cukup konsisten. Jika tim DS menambahkan variasi chat sintetis lebih banyak ke `dataset_chat_umkm.csv`, cukup jalankan ulang `python training/train.py --data ../data/dataset_chat_umkm.csv` untuk memperbarui model dan metrik secara otomatis.
 <!-- BENCHMARK_TABLE_END -->
 
 ### Cara Melatih Ulang dengan `dataset_chat_umkm.csv` Final dari Tim DS

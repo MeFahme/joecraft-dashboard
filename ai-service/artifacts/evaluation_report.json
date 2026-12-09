@@ -1,5 +1,5 @@
 {
-  "dataset_source": "Bootstrap Excel (Mockup_Dataset_JoECraft_Hybrid_MVP.xlsx - sheet Transaksi)",
+  "dataset_source": "CSV (dataset_chat_umkm.csv)",
   "num_samples": 139,
   "winner": "tfidf_random_forest",
   "model_version": "tfidf_random_forest_v1",
@@ -11,8 +11,8 @@
       "cv_macro_f1": 1.0,
       "test_accuracy": 1.0,
       "test_macro_f1": 1.0,
-      "avg_latency_ms": 0.99,
-      "train_time_ms": 207.3
+      "avg_latency_ms": 1.636,
+      "train_time_ms": 401.7
     },
     {
       "model_name": "tfidf_logreg",
@@ -21,8 +21,8 @@
       "cv_macro_f1": 0.975,
       "test_accuracy": 1.0,
       "test_macro_f1": 1.0,
-      "avg_latency_ms": 0.102,
-      "train_time_ms": 16.1
+      "avg_latency_ms": 0.184,
+      "train_time_ms": 32.3
     },
     {
       "model_name": "tfidf_linearsvc",
@@ -31,9 +31,9 @@
       "cv_macro_f1": 0.975,
       "test_accuracy": 1.0,
       "test_macro_f1": 1.0,
-      "avg_latency_ms": 0.159,
-      "train_time_ms": 46.3
+      "avg_latency_ms": 0.303,
+      "train_time_ms": 96.5
     }
   ],
-  "trained_at": "2026-12-06T04:58:08.939530+00:00"
+  "trained_at": "2026-12-06T13:23:06.050717+00:00"
 }

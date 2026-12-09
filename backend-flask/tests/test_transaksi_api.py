@@ -98,3 +98,32 @@ def test_proses_filter_patch_and_delete(tmp_path: Path):
     assert del_res.status_code == 200
     assert len(c.get("/api/transaksi").get_json()["rows"]) == 1
     flask_app.config["DB_ENGINE"].dispose()
+
+
+def test_simpan_batch_transaksi_from_ai_service(auth_client):
+    res = auth_client.post(
+        "/api/transaksi/batch",
+        json={
+            "sumber": "whatsapp",
+            "transaksi": [
+                {
+                    "pesan_asli": "jual pouch 2 tunai 1jt3",
+                    "keterangan": "Jual pouch 2, tunai",
+                    "kategori": "Penjualan",
+                    "jenis": "masuk",
+                    "nominal": 1_300_000,
+                    "uang_dari": "kas_usaha",
+                    "dipakai_untuk": "usaha",
+                    "metode_bayar": "Tunai",
+                    "status": "tercatat",
+                }
+            ],
+        },
+    )
+    assert res.status_code == 201
+    rows = res.get_json()["rows"]
+    assert len(rows) == 1
+    assert rows[0]["sumber"] == "whatsapp"
+    assert rows[0]["uang_dari"] is None
+    assert rows[0]["dipakai_untuk"] is None
+

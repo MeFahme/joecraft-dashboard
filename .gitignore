@@ -12,3 +12,13 @@ __pycache__/
 *.sqlite3
 .pytest_cache/
 service-account*.json
+# wa-bot
+wa-bot/session/
+*.data.json
+**.node-persist**
+_IGNORE_*/
+
+# managed by open-wa
+**.data.json
+**_IGNORE_**
+# end managed by open-wa

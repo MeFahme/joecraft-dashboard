@@ -214,6 +214,65 @@ def create_app(
             return jsonify(hitung_ringkasan(db, bulan=bulan))
 
     # ---------- CRUD Transaksi ----------
+    @app.post("/api/transaksi/batch")
+    @login_required
+    def simpan_batch_transaksi():
+        """Simpan hasil parsing terstruktur dari ai-service (dipakai oleh wa-bot OpenWA)."""
+        payload = request.get_json(silent=True) or {}
+        items = payload.get("transaksi") or []
+        sumber = str(payload.get("sumber") or "whatsapp").strip()[:20]
+        if not isinstance(items, list) or not items:
+            return jsonify(error="Daftar transaksi kosong."), 400
+        if len(items) > 20:
+            return jsonify(error="Maksimal 20 transaksi per batch."), 400
+
+        now = datetime.now(get_tz())
+        rows: list[Transaksi] = []
+        for raw in items:
+            if not isinstance(raw, dict):
+                continue
+            pesan_asli = str(raw.get("pesan_asli") or "").strip()
+            if not pesan_asli:
+                continue
+            jenis = raw.get("jenis") if raw.get("jenis") in ENUMS["jenis"] else "keluar"
+            kategori = raw.get("kategori") if raw.get("kategori") in ENUMS["kategori"] else "Lainnya"
+            status = raw.get("status") if raw.get("status") in ENUMS["status"] else "perlu_dicek"
+            metode = raw.get("metode_bayar") if raw.get("metode_bayar") in ENUMS["metode_bayar"] else None
+            if jenis == "masuk":
+                uang_dari = None
+                dipakai_untuk = None
+            else:
+                uang_dari = raw.get("uang_dari") if raw.get("uang_dari") in ENUMS["uang_dari"] else "kas_usaha"
+                dipakai_untuk = raw.get("dipakai_untuk") if raw.get("dipakai_untuk") in ENUMS["dipakai_untuk"] else "usaha"
+            rows.append(
+                Transaksi(
+                    tanggal=now.date(),
+                    jam=now.strftime("%H:%M"),
+                    pesan_asli=pesan_asli,
+                    keterangan=(str(raw.get("keterangan")).strip()[:255] if raw.get("keterangan") else None),
+                    kategori=kategori,
+                    jenis=jenis,
+                    nominal=to_int(raw.get("nominal")),
+                    uang_dari=uang_dari,
+                    dipakai_untuk=dipakai_untuk,
+                    metode_bayar=metode,
+                    status=status,
+                    bacaan_bot=(str(raw.get("bacaan_bot")).strip() if raw.get("bacaan_bot") else None),
+                    sumber=sumber,
+                )
+            )
+
+        if not rows:
+            return jsonify(error="Tidak ada transaksi valid untuk disimpan."), 422
+
+        with Session(engine, expire_on_commit=False) as db:
+            db.add_all(rows)
+            set_config_value(db, "diperbarui_tanggal", now.date().isoformat())
+            set_config_value(db, "diperbarui_jam", now.strftime("%H:%M"))
+            db.commit()
+            sheets.push_transactions(db, rows)
+            return jsonify(rows=[r.to_dict() for r in rows]), 201
+
     @app.get("/api/transaksi")
     @login_required
     def daftar_transaksi():
