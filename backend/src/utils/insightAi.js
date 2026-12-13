@@ -7,6 +7,11 @@ const { bulanBerikut } = require('./forecast');
 const TTL_BERHASIL = 10 * 60 * 1000; // 10 menit
 const TTL_GAGAL = 30 * 1000; // jangan menekan layanan yang sedang bermasalah
 const cache = new Map(); // kunci (isi permintaan) -> { sampai, hasil }
+const berjalan = new Map(); // kunci -> Promise, supaya permintaan kembar yang bersamaan hanya memanggil AI sekali
+
+// ai-service menunggu Gemini sampai 15 detik sebelum memakai cadangan aturan; batas kita harus lebih lama
+// dari itu supaya jawaban cadangannya tetap sempat diterima.
+const BATAS_BAWAAN_MS = 25000;
 
 const bulat = (n) => Math.max(0, Math.round(Number(n) || 0));
 
@@ -43,12 +48,18 @@ function susunPermintaan(ringkasan, ds) {
   return body;
 }
 
-async function mintaInsight(body, { url, kunci, batasMs = 8000, sekarang = Date.now, fetchFn = fetch } = {}) {
+async function mintaInsight(body, { url, kunci, batasMs = Number(process.env.AI_SERVICE_TIMEOUT_MS) || BATAS_BAWAAN_MS, sekarang = Date.now, fetchFn = fetch } = {}) {
   if (!url || !kunci) return { data: null, alasan: 'layanan AI belum dikonfigurasi' };
   const k = JSON.stringify(body);
   const ada = cache.get(k);
   if (ada && ada.sampai > sekarang()) return ada.hasil;
+  if (berjalan.has(k)) return berjalan.get(k);
+  const p = panggilAi(k, { url, kunci, batasMs, sekarang, fetchFn }).finally(() => berjalan.delete(k));
+  berjalan.set(k, p);
+  return p;
+}
 
+async function panggilAi(k, { url, kunci, batasMs, sekarang, fetchFn }) {
   let hasil;
   try {
     const res = await fetchFn(`${url.replace(/\/+$/, '')}/ai/insight`, {

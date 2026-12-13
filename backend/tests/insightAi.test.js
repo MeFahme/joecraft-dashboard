@@ -52,3 +52,13 @@ test('mintaInsight: kegagalan di-cache singkat lalu dicoba lagi', async () => {
   t += 31000; await mintaInsight({ k: 9 }, o);
   assert.equal(n, 2);
 });
+
+test('mintaInsight: permintaan kembar yang bersamaan hanya memanggil AI sekali', async () => {
+  _cache.clear();
+  let n = 0;
+  const f = async () => { n++; await new Promise((r) => setTimeout(r, 20)); return balas(200, ok)(); };
+  const o = { url: 'http://ai', kunci: 'k', fetchFn: f };
+  const [a, b] = await Promise.all([mintaInsight({ k: 'dua' }, o), mintaInsight({ k: 'dua' }, o)]);
+  assert.equal(n, 1);
+  assert.equal(a.data.ringkasan, b.data.ringkasan);
+});
