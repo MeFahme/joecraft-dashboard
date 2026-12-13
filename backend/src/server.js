@@ -11,6 +11,12 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   process.exit(1);
 }
 
+if (process.env.BOT_API_KEY && process.env.BOT_API_KEY.length < 24) {
+  console.error('BOT_API_KEY terlalu pendek (minimal 24 karakter). Buat dengan:');
+  console.error(`  node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`);
+  process.exit(1);
+}
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 

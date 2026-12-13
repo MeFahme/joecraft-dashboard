@@ -75,6 +75,13 @@ export default function Estimasi() {
         <div>
           <h1 className="m-0 text-[22px] font-bold md:text-[26px]">Estimasi pengeluaran {data ? namaBulan(data.bulan) : 'bulan depan'}</h1>
           <p className="mb-0 mt-1 text-sm text-teks-redup">Perkiraan modal yang perlu disiapkan.</p>
+          {data?.sumber && (
+            <p className="mb-0 mt-2 text-[13px] text-teks-redup" data-testid="sumber-prediksi">
+              {data.sumber === 'model_ds'
+                ? 'Sumber: model prediksi tim Data Science.'
+                : 'Sumber: perkiraan sederhana dari rata-rata 3 bulan terakhir (model belum tersedia untuk bulan ini).'}
+            </p>
+          )}
         </div>
         <PilContoh />
       </header>

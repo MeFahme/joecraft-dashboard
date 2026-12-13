@@ -1,0 +1,39 @@
+{
+  "dataset_source": "CSV (dataset_chat_umkm.csv)",
+  "num_samples": 139,
+  "winner": "tfidf_random_forest",
+  "model_version": "tfidf_random_forest_v1",
+  "comparisons": [
+    {
+      "model_name": "tfidf_random_forest",
+      "cv_folds": 5,
+      "cv_accuracy": 1.0,
+      "cv_macro_f1": 1.0,
+      "test_accuracy": 1.0,
+      "test_macro_f1": 1.0,
+      "avg_latency_ms": 1.636,
+      "train_time_ms": 401.7
+    },
+    {
+      "model_name": "tfidf_logreg",
+      "cv_folds": 5,
+      "cv_accuracy": 0.9856,
+      "cv_macro_f1": 0.975,
+      "test_accuracy": 1.0,
+      "test_macro_f1": 1.0,
+      "avg_latency_ms": 0.184,
+      "train_time_ms": 32.3
+    },
+    {
+      "model_name": "tfidf_linearsvc",
+      "cv_folds": 5,
+      "cv_accuracy": 0.9856,
+      "cv_macro_f1": 0.975,
+      "test_accuracy": 1.0,
+      "test_macro_f1": 1.0,
+      "avg_latency_ms": 0.303,
+      "train_time_ms": 96.5
+    }
+  ],
+  "trained_at": "2026-12-06T13:23:06.050717+00:00"
+}

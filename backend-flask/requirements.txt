@@ -1,0 +1,15 @@
+flask>=3.0
+flask-cors>=4.0
+openai>=1.40
+python-dotenv>=1.0
+sqlalchemy>=2.0
+pandas>=2.0
+openpyxl>=3.1
+requests>=2.31
+gspread>=6.0
+google-auth>=2.29
+pytest>=8.0
+# Driver database opsional (jika tidak memakai SQLite):
+# pymysql
+# cryptography
+# psycopg2-binary

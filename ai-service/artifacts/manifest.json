@@ -1,0 +1,8 @@
+{
+  "artifact_file": "model_bundle.joblib",
+  "model_version": "tfidf_random_forest_v1",
+  "sha256": "7ed00ee7f466154c407f41a89f014e5d7424a0a324e4acecd52c0bbe56e441e4",
+  "trained_at": "2026-12-06T13:23:06.050717+00:00",
+  "dataset_source": "CSV (dataset_chat_umkm.csv)",
+  "num_samples": 139
+}

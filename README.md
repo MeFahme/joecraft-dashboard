@@ -34,7 +34,10 @@ frontend/    aplikasi React
 backend/     server Express
   database/  db_joecraft.sql (struktur) dan seed_mockup.sql (data contoh)
   src/       routes, controllers, utils
+ai-service/  layanan FastAPI tim AI: membaca pesan transaksi dengan model klasifikasi, balasan klarifikasi dan insight (Gemini)
+backend-flask/ backend Flask buatan tim AI (WhatsApp, Gemini, Google Sheets, ekspor Excel); disimpan utuh, belum dipakai dashboard
 ds-pipeline/ pipeline forecasting dan hasil prediksi dari tim Data Science
+tasks/       rencana implementasi tim AI
 docs/        dokumen kerja tim: dataset mockup, System Requirements, checklist tech stack, daftar tugas
 ```
 
@@ -129,7 +132,8 @@ Semua alamat selain `/api/v1/health` dan `/api/v1/login` butuh header `Authoriza
 | GET | `/api/v1/transactions` | Semua transaksi, terbaru di atas |
 | POST | `/api/v1/transactions` | Tambah transaksi (divalidasi) |
 | PUT / DELETE | `/api/v1/transactions/:id` | Ubah / hapus transaksi |
-| GET | `/api/v1/forecast` | Perkiraan pengeluaran bulan depan |
+| GET | `/api/v1/forecast` | Perkiraan pengeluaran bulan depan. Memakai hasil model tim DS (`ds-pipeline/prediksi.json`, lokasi bisa diubah lewat `PREDIKSI_DS_PATH`) bila file valid dan untuk bulan yang dibutuhkan (`sumber: model_ds`); jika tidak, memakai rata-rata sederhana (`sumber: rata_rata`) |
+| GET | `/api/v1/insight` | Saran keuangan untuk kartu di Dashboard. Backend meneruskan angka bulan itu (dan prediksi DS bila ada) ke `ai-service` (`POST /ai/insight`), dengan batas waktu 25 detik (`AI_SERVICE_TIMEOUT_MS`) dan cache 10 menit. Bila `AI_SERVICE_URL`/`AI_SERVICE_API_KEY` kosong atau layanan AI mati, jawabannya `data: null` dan kartu disembunyikan |
 
 ## Aturan perhitungan
 
@@ -141,6 +145,12 @@ Semua alamat selain `/api/v1/health` dan `/api/v1/login` butuh header `Authoriza
 - Pemasukan tidak punya `uang_dari` dan `dipakai_untuk`. Pengeluaran wajib mengisinya.
 - Kategori: Penjualan, Bahan baku, Upah pengrajin, Ongkir, Kemasan, Keperluan pribadi, Lainnya.
 
+## Layanan tim AI
+
+- **`ai-service/`** adalah layanan terpisah (FastAPI, `POST /ai/parse-chat` dan `POST /ai/insight`). Cara menjalankan, daftar model, dan tabel perbandingan ada di [`ai-service/README.md`](ai-service/README.md). Tanpa kunci Gemini, pembacaan pesan tetap jalan dengan model klasifikasi, sedangkan balasan klarifikasi dan insight memakai kalimat cadangan berbasis aturan.
+- **`wa-bot/`** adalah bot WhatsApp (OpenWA). Pesan dibaca oleh `ai-service`, lalu disimpan lewat backend Express ke **PostgreSQL yang sama dengan dashboard**, jadi transaksi dari WhatsApp langsung muncul di Riwayat dan Dashboard. Bot memakai kunci `BOT_API_KEY` (bukan kata sandi pemilik) dan hanya boleh memakai `POST /transactions`, `POST /transactions/batch`, `GET /summary`, dan `GET /export.xlsx`. Panduan lengkap: [`docs/PANDUAN_SETUP_BOT_JOECRAFT.md`](docs/PANDUAN_SETUP_BOT_JOECRAFT.md).
+- **`backend-flask/`** adalah backend Python tim AI (SQLite, Gemini langsung, Google Sheets, webhook WhatsApp). Dokumentasinya ada di [`docs/PRD_JoECraft_V1.md`](docs/PRD_JoECraft_V1.md). Folder ini tidak dipakai oleh dashboard maupun `wa-bot`. Sinkronisasi ke Google Sheets ditunda.
+
 ## Status saat ini
 
 Sudah ada:
@@ -149,13 +159,19 @@ Sudah ada:
 - Login sungguhan: akun di tabel `pengguna` (kata sandi di-hash dengan bcrypt), token JWT, semua API terlindungi, CORS dibatasi, pembatas percobaan login
 - Forecast dasar (rata-rata bergerak dan daftar kebutuhan bahan), siap diganti hasil model tim DS
 - Data contoh dari dataset mockup tim
+- Bot WhatsApp tersambung ke backend Express dan PostgreSQL (simpan transaksi, `/rekap`, `/insight`, `/excel`)
+- Halaman Riwayat: tombol **Periksa** pada transaksi Perlu dicek untuk membetulkan jenis (masuk atau keluar), nominal, kategori, dan sumber uang lalu menyetujuinya, atau menghapusnya
 
 Belum ada:
 - Atur ulang kata sandi otomatis lewat email. Kalau lupa, kata sandi baru dibuat tim pengembang dengan `scripts/buat_pengguna.js`
 - HTTPS. Sebelum dipublikasikan, pasang backend di belakang HTTPS agar token dan kata sandi tidak terkirim polos
-- Sambungan ke bot WhatsApp dan model prediksi final
+- Uji bot WhatsApp dengan nomor sungguhan dan kunci Gemini, serta model prediksi final
 - Deploy
 
 ## Tim
 
 Tim A26-CS103: Full Stack (dashboard dan API), AI (bot WhatsApp), Data Science (model prediksi).
+
+### Memperbarui perkiraan (tim DS)
+
+Jalankan `ds-pipeline/forecast_pipeline.py` setiap akhir bulan lalu simpan hasilnya ke `ds-pipeline/prediksi.json`. Backend hanya memakainya jika field `bulan` sama dengan bulan yang diperkirakan; kalau belum diperbarui, halaman Estimasi otomatis memakai rata-rata sederhana dan menampilkan sumbernya. Saat deploy dengan root `backend/`, taruh file itu di server dan isi `PREDIKSI_DS_PATH`.

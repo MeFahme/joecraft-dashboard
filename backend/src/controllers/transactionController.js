@@ -1,4 +1,6 @@
 const db = require('../config/db');
+const { rapikanBaris } = require('../utils/batch');
+const { waktuSekarangWITA } = require('../utils/helpers');
 
 
 // Kolom yang dikirim ke frontend. Tanggal diformat di SQL (bukan lewat objek Date) supaya
@@ -53,22 +55,59 @@ exports.createTransaction = async (req, res) => {
   }
 };
 
+// 2b. Menyimpan beberapa transaksi sekaligus dari bot WhatsApp (POST /api/v1/transactions/batch).
+// Semua baris disimpan dalam satu perintah SQL, jadi berhasil semua atau gagal semua.
+exports.createBatch = async (req, res) => {
+  try {
+    const waktu = waktuSekarangWITA();
+    const baris = req.body.transaksi.map((t) => rapikanBaris(t, waktu)).filter(Boolean);
+    if (baris.length === 0) {
+      return res.status(422).json({ status: 'error', message: 'Tidak ada transaksi valid untuk disimpan.' });
+    }
+
+    const KOLOM_ISI = ['tanggal', 'jam', 'pesan_asli', 'keterangan', 'kategori', 'jenis', 'nominal', 'uang_dari', 'dipakai_untuk', 'metode_bayar', 'status', 'bacaan_bot'];
+    const nilai = [];
+    const tanda = baris.map((b, i) => {
+      nilai.push(...KOLOM_ISI.map((k) => b[k]));
+      return `(${KOLOM_ISI.map((_, j) => `$${i * KOLOM_ISI.length + j + 1}`).join(', ')})`;
+    });
+
+    const { rows } = await db.query(
+      `INSERT INTO transactions (${KOLOM_ISI.join(', ')}) VALUES ${tanda.join(', ')} RETURNING id`,
+      nilai
+    );
+
+    return res.status(201).json({
+      status: 'success',
+      message: `${rows.length} transaksi berhasil disimpan`,
+      data: baris.map((b, i) => ({ nomor: rows[i].id, ...b })),
+    });
+  } catch (error) {
+    console.error('Error creating batch transactions:', error);
+    return res.status(500).json({ status: 'error', message: 'Gagal menyimpan transaksi ke database' });
+  }
+};
+
 // 3. Mengubah status atau data transaksi (PUT /api/transactions/:id)
 exports.updateTransaction = async (req, res) => {
   try {
     const { id } = req.params;
     // Kolom yang tidak dikirim berisi null, sehingga COALESCE mempertahankan nilai lama.
-    const { status = null, nominal = null, kategori = null, uang_dari = null, dipakai_untuk = null, keterangan = null } = req.body;
+    const { status = null, nominal = null, kategori = null, uang_dari = null, dipakai_untuk = null, keterangan = null, jenis = null } = req.body;
 
+    // Pemasukan tidak punya sumber uang maupun peruntukan, jadi keduanya dikosongkan bila jenis akhirnya "masuk".
     const query = `
-      UPDATE transactions 
+      UPDATE transactions
       SET status = COALESCE($1::status_transaksi, status),
           nominal = COALESCE($2::numeric, nominal),
           kategori = COALESCE($3::varchar, kategori),
-          uang_dari = COALESCE($4::varchar, uang_dari),
-          dipakai_untuk = COALESCE($5::varchar, dipakai_untuk),
+          jenis = COALESCE($7::jenis_transaksi, jenis),
+          uang_dari = CASE WHEN COALESCE($7::jenis_transaksi, jenis) = 'masuk' THEN NULL
+                           ELSE COALESCE($4::varchar, uang_dari) END,
+          dipakai_untuk = CASE WHEN COALESCE($7::jenis_transaksi, jenis) = 'masuk' THEN NULL
+                               ELSE COALESCE($5::varchar, dipakai_untuk) END,
           keterangan = COALESCE($6::text, keterangan)
-      WHERE id = $7::int
+      WHERE id = $8::int
     `;
 
     const result = await db.query(query, [
@@ -78,6 +117,7 @@ exports.updateTransaction = async (req, res) => {
       uang_dari,
       dipakai_untuk,
       keterangan,
+      jenis,
       id,
     ]);
 
