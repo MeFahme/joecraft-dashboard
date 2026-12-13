@@ -148,6 +148,13 @@ export async function hapusTransaksi(nomor) {
   await panggil(`/transactions/${nomor}`, { method: 'delete' })
 }
 
+/**
+ * Saran keuangan dari layanan AI untuk satu bulan. Mengembalikan null kalau tidak tersedia
+ * (layanan AI belum disambungkan, mati, atau mode data contoh); kartunya lalu disembunyikan.
+ */
+export const getInsight = (bulan) =>
+  PAKAI_DATA_CONTOH ? Promise.resolve(null) : ambil(`/insight?bulan=${encodeURIComponent(bulan)}`)
+
 /** Perkiraan bulan depan. Mengembalikan null kalau belum ada. */
 export const getPrediksi = () =>
   PAKAI_DATA_CONTOH

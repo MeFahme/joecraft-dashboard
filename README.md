@@ -133,6 +133,7 @@ Semua alamat selain `/api/v1/health` dan `/api/v1/login` butuh header `Authoriza
 | POST | `/api/v1/transactions` | Tambah transaksi (divalidasi) |
 | PUT / DELETE | `/api/v1/transactions/:id` | Ubah / hapus transaksi |
 | GET | `/api/v1/forecast` | Perkiraan pengeluaran bulan depan. Memakai hasil model tim DS (`ds-pipeline/prediksi.json`, lokasi bisa diubah lewat `PREDIKSI_DS_PATH`) bila file valid dan untuk bulan yang dibutuhkan (`sumber: model_ds`); jika tidak, memakai rata-rata sederhana (`sumber: rata_rata`) |
+| GET | `/api/v1/insight` | Saran keuangan untuk kartu di Dashboard. Backend meneruskan angka bulan itu (dan prediksi DS bila ada) ke `ai-service` (`POST /ai/insight`), dengan batas waktu 8 detik dan cache 10 menit. Bila `AI_SERVICE_URL`/`AI_SERVICE_API_KEY` kosong atau layanan AI mati, jawabannya `data: null` dan kartu disembunyikan |
 
 ## Aturan perhitungan
 

@@ -7,6 +7,7 @@ const { validasi, skema } = require('../validation/skema');
 const { login, gantiPassword } = require('../controllers/authController');
 const { getSummary } = require('../controllers/summaryController');
 const { getForecast } = require('../controllers/forecastController');
+const { getInsight } = require('../controllers/insightController');
 const { exportExcel } = require('../controllers/exportController');
 const {
   getAllTransactions,
@@ -24,6 +25,7 @@ router.put('/password', batasLogin.periksa, validasi(skema.gantiPassword), ganti
 
 router.get('/summary', getSummary);
 router.get('/forecast', getForecast);
+router.get('/insight', getInsight);
 
 router.get('/transactions', getAllTransactions);
 router.post('/transactions', validasi(skema.transaksiBaru), createTransaction);

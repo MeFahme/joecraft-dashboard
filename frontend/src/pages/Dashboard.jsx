@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BULAN_PILIHAN, getDashboard } from '../api'
+import { BULAN_PILIHAN, getDashboard, getInsight } from '../api'
 import { ArusKasMingguan, DonatKategori, Legenda } from '../components/grafik'
 import { LEGENDA_ARUS_KAS } from '../components/legenda'
 import { DipakaiUntuk, Kartu, Kerangka, Nominal, PilContoh, PilStatus, UangDari } from '../components/dasar'
@@ -82,6 +82,48 @@ function KerangkaDashboard() {
   )
 }
 
+// Saran keuangan dari layanan AI. Hanya tambahan: kalau tidak tersedia atau gagal, kartu tidak ditampilkan
+// dan sisa dashboard tetap berfungsi.
+function KartuInsight({ bulan }) {
+  const { data, memuat } = useData(getInsight, [bulan])
+  if (memuat) {
+    return (
+      <Kartu className="p-5" aria-busy="true">
+        <p className="m-0 text-sm text-teks-redup">Menyiapkan saran keuangan...</p>
+      </Kartu>
+    )
+  }
+  if (!data) return null
+  return (
+    <Kartu className="p-5" data-testid="kartu-insight">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="m-0 text-[17px] font-bold">Saran keuangan</h2>
+        <span className="text-[13px] text-teks-redup">
+          {data.sumber_generasi === 'gemini' ? 'Disusun oleh AI (Gemini)' : 'Disusun otomatis dari angka bulan ini'}
+        </span>
+      </div>
+      <p className="mb-0 mt-3 text-[15px] leading-relaxed text-teks-sedang">{data.ringkasan}</p>
+      {data.peringatan.length > 0 && (
+        <ul className="m-0 mt-3 list-none rounded-lg border border-peringatan-garis bg-peringatan-bg p-3 text-sm text-peringatan-teks">
+          {data.peringatan.map((p) => (
+            <li key={p} className="py-0.5">
+              {p}
+            </li>
+          ))}
+        </ul>
+      )}
+      <ul className="m-0 mt-3 list-disc pl-5 text-sm leading-relaxed">
+        {data.saran.map((x) => (
+          <li key={x} className="py-0.5">
+            {x}
+          </li>
+        ))}
+      </ul>
+      <p className="mb-0 mt-3 text-xs text-teks-redup">Saran ini berupa panduan umum dan bukan nasihat keuangan profesional.</p>
+    </Kartu>
+  )
+}
+
 export default function Dashboard() {
   const [bulan, setBulan] = useState(BULAN_PILIHAN[0])
   const { data, error, memuat, ulang } = useData(getDashboard, [bulan])
@@ -157,6 +199,8 @@ export default function Dashboard() {
               <div className="mt-1.5 text-[13px]">Uang usaha dan pribadi bulan ini. Lihat rinciannya di Riwayat</div>
             </Link>
           </section>
+
+          <KartuInsight bulan={bulan} />
 
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <Kartu className="lg:col-span-2 min-w-0 p-5">
