@@ -1,7 +1,7 @@
 import { create } from '@open-wa/wa-automate'
 import pengaturanBrowser from '@open-wa/wa-automate/dist/config/puppeteer.config.js'
 import { JoECraftApiClient } from './apiClient.js'
-import { loadConfig } from './config.js'
+import { loadConfig, normalizePhone } from './config.js'
 import { createMessageHandler } from './handler.js'
 
 const config = loadConfig()
@@ -43,8 +43,20 @@ async function start() {
   console.log('OpenWA Bot Jo-E Craft aktif dan siap menerima pesan!')
 
   client.onMessage(async (message) => {
+    // Log diagnostik (isi pesan tidak dicetak). Berguna bila bot terlihat diam.
+    console.log(
+      `[WA] pesan masuk dari=${message.from} tipe=${message.type} grup=${Boolean(message.isGroupMsg)} dariAkunBot=${Boolean(message.fromMe)}`,
+    )
     try {
       const result = await handleMessage(message)
+      if (result.action === 'blocked') {
+        console.log(
+          `[WA] diblokir: nomor "${normalizePhone(message.from)}" tidak ada di WA_ALLOWED_NUMBERS. ` +
+            'Jika angka ini berbeda dari nomor HP Anda, WhatsApp memakai ID internal; salin angka ini ke WA_ALLOWED_NUMBERS.',
+        )
+      } else {
+        console.log(`[WA] aksi=${result.action}`)
+      }
       if (result.action === 'reply_text') {
         await client.sendText(message.from, result.text)
       } else if (result.action === 'reply_file') {
