@@ -132,7 +132,7 @@ Semua alamat selain `/api/v1/health` dan `/api/v1/login` butuh header `Authoriza
 | GET | `/api/v1/transactions` | Semua transaksi, terbaru di atas |
 | POST | `/api/v1/transactions` | Tambah transaksi (divalidasi) |
 | PUT / DELETE | `/api/v1/transactions/:id` | Ubah / hapus transaksi |
-| GET | `/api/v1/forecast` | Perkiraan pengeluaran bulan depan |
+| GET | `/api/v1/forecast` | Perkiraan pengeluaran bulan depan. Memakai hasil model tim DS (`ds-pipeline/prediksi.json`, lokasi bisa diubah lewat `PREDIKSI_DS_PATH`) bila file valid dan untuk bulan yang dibutuhkan (`sumber: model_ds`); jika tidak, memakai rata-rata sederhana (`sumber: rata_rata`) |
 
 ## Aturan perhitungan
 
@@ -170,3 +170,7 @@ Belum ada:
 ## Tim
 
 Tim A26-CS103: Full Stack (dashboard dan API), AI (bot WhatsApp), Data Science (model prediksi).
+
+### Memperbarui perkiraan (tim DS)
+
+Jalankan `ds-pipeline/forecast_pipeline.py` setiap akhir bulan lalu simpan hasilnya ke `ds-pipeline/prediksi.json`. Backend hanya memakainya jika field `bulan` sama dengan bulan yang diperkirakan; kalau belum diperbarui, halaman Estimasi otomatis memakai rata-rata sederhana dan menampilkan sumbernya. Saat deploy dengan root `backend/`, taruh file itu di server dan isi `PREDIKSI_DS_PATH`.

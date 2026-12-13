@@ -118,4 +118,4 @@ function hitungForecast(pengeluaran, bahan, acuan) {
   };
 }
 
-module.exports = { hitungForecast };
+module.exports = { hitungForecast, bulanBerikut };
