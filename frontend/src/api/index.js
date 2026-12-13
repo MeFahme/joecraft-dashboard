@@ -136,6 +136,18 @@ export const getTransaksi = () =>
     ? jalankan((simulasi) => (simulasi === 'kosong' ? [] : urutkanTerbaru(transaksi)))
     : ambil('/transactions')
 
+/** Ubah sebagian isi transaksi (status, nominal, kategori, dll). Hanya bisa dengan backend. */
+export async function ubahTransaksi(nomor, perubahan) {
+  if (PAKAI_DATA_CONTOH) throw new Error('Mode data contoh tidak tersambung ke backend, perubahan tidak disimpan.')
+  await panggil(`/transactions/${nomor}`, { method: 'put', data: perubahan })
+}
+
+/** Hapus transaksi secara permanen. Hanya bisa dengan backend. */
+export async function hapusTransaksi(nomor) {
+  if (PAKAI_DATA_CONTOH) throw new Error('Mode data contoh tidak tersambung ke backend, transaksi tidak dihapus.')
+  await panggil(`/transactions/${nomor}`, { method: 'delete' })
+}
+
 /** Perkiraan bulan depan. Mengembalikan null kalau belum ada. */
 export const getPrediksi = () =>
   PAKAI_DATA_CONTOH

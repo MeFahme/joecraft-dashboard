@@ -124,13 +124,30 @@ export function createMessageHandler({ config, apiClient, rateLimiter }) {
       }
     }
 
-    // 4. Default: kirim chat transaksi ke ai-service -> simpan ke backend DB (+ Sheets)
+    // 4. Default: kirim chat transaksi ke ai-service -> simpan ke backend DB
     const parsed = await apiClient.parseChat(body)
+
+    // Pesan tanpa nominal terbaca (mis. "halo", "bayar tadi") tidak disimpan: tidak ada yang bisa diperiksa
+    // pemilik, dan hanya mengotori Riwayat. Bot tetap membalas supaya pengirim tahu catatannya belum masuk.
+    const hasil = parsed.transaksi || []
+    const bisaDisimpan = hasil.filter((t) => Number(t.nominal) > 0)
+    if (hasil.length > 0 && bisaDisimpan.length === 0) {
+      return {
+        action: 'reply_text',
+        text:
+          'Pesan ini belum dicatat karena nominalnya tidak terbaca. ' +
+          'Kirim ulang lengkap dengan nominal, contoh: jual pouch ulap doyo 2 tunai 1jt3.',
+      }
+    }
+
     let savedNote = ''
     try {
-      if (parsed.transaksi?.length) {
-        const savedRows = await apiClient.saveBatch(parsed.transaksi)
+      if (bisaDisimpan.length) {
+        const savedRows = await apiClient.saveBatch(bisaDisimpan)
         savedNote = `\n(Tersimpan ke database: ${savedRows.length} baris)`
+        if (savedRows.some((r) => r.status === 'perlu_dicek')) {
+          savedNote += '\nCatatan yang perlu dicek sudah disimpan. Perbaiki di dashboard, menu Riwayat, tombol Periksa.'
+        }
       }
     } catch (err) {
       savedNote = `\n(Catatan: hasil terbaca AI, namun belum tersimpan ke DB: ${err.message})`

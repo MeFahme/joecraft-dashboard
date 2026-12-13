@@ -159,6 +159,7 @@ Sudah ada:
 - Forecast dasar (rata-rata bergerak dan daftar kebutuhan bahan), siap diganti hasil model tim DS
 - Data contoh dari dataset mockup tim
 - Bot WhatsApp tersambung ke backend Express dan PostgreSQL (simpan transaksi, `/rekap`, `/insight`, `/excel`)
+- Halaman Riwayat: tombol **Periksa** pada transaksi Perlu dicek untuk membetulkan nominal dan kategori lalu menyetujuinya, atau menghapusnya
 
 Belum ada:
 - Atur ulang kata sandi otomatis lewat email. Kalau lupa, kata sandi baru dibuat tim pengembang dengan `scripts/buat_pengguna.js`

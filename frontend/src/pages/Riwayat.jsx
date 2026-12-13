@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { getTransaksi } from '../api'
 import { ringkasTabel, saring } from '../api/hitung'
-import { DipakaiUntuk, Kartu, Kerangka, Nominal, PilContoh, PilStatus, Tombol, UangDari } from '../components/dasar'
+import { DipakaiUntuk, Kartu, Kerangka, Nominal, Pemberitahuan, PilContoh, PilStatus, Tombol, UangDari } from '../components/dasar'
 import { KondisiGagal, KondisiKosong, KondisiMemuat } from '../components/kondisi'
+import ModalPeriksaTransaksi from '../components/ModalPeriksaTransaksi'
 import Pagination from '../components/Pagination'
 import { useData } from '../hooks/useData'
 import { unduhCsv } from '../lib/csv'
@@ -31,6 +32,24 @@ export default function Riwayat() {
   const [ubahan, setUbahan] = useState({})
   const [halaman, setHalaman] = useState(1)
   const [perHalaman, setPerHalaman] = useState(10)
+  const [diperiksa, setDiperiksa] = useState(null)
+  const [kabar, setKabar] = useState('')
+  const pemicu = useRef(null)
+
+  const periksa = (e, t) => {
+    pemicu.current = e.currentTarget
+    setKabar('')
+    setDiperiksa(t)
+  }
+  const tutupPeriksa = () => {
+    setDiperiksa(null)
+    pemicu.current?.focus?.()
+  }
+  const selesaiPeriksa = (pesan) => {
+    setDiperiksa(null)
+    setKabar(pesan)
+    ulang()
+  }
 
   const bawaan = useMemo(() => {
     const terbaru = semua[0]?.tanggal ?? ''
@@ -125,6 +144,8 @@ export default function Riwayat() {
         </Isian>
       </Kartu>
 
+      {kabar && <Pemberitahuan jenis="sukses">{kabar}</Pemberitahuan>}
+
       {memuat && <KondisiMemuat />}
       {error && <KondisiGagal onUlang={ulang} />}
 
@@ -207,12 +228,17 @@ export default function Riwayat() {
                       </>
                     )}
                   </div>
+                  {t.status === 'perlu_dicek' && (
+                    <Tombol varian="garis" className="mt-1 self-start" onClick={(e) => periksa(e, t)}>
+                      Periksa
+                    </Tombol>
+                  )}
                 </li>
               )
             })}
           </ul>
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[880px] border-collapse text-sm">
+            <table className="w-full min-w-[900px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-garis text-left text-teks-redup">
                   <th className="px-2 py-2.5 font-semibold">Tanggal</th>
@@ -223,6 +249,7 @@ export default function Riwayat() {
                   <th className="px-2 py-2.5 font-semibold">Bayar</th>
                   <th className="px-2 py-2.5 font-semibold">Status</th>
                   <th className="px-2 py-2.5 text-right font-semibold">Nominal (Rp)</th>
+                  <th className="px-2 py-2.5 text-right font-semibold">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -246,6 +273,13 @@ export default function Riwayat() {
                       </td>
                       <td className="px-2 py-3 text-right">
                         <Nominal transaksi={t} />
+                      </td>
+                      <td className="px-2 py-3 text-right">
+                        {t.status === 'perlu_dicek' && (
+                          <Tombol varian="garis" className="min-h-9 px-3 py-1.5 text-sm" onClick={(e) => periksa(e, t)}>
+                            Periksa
+                          </Tombol>
+                        )}
                       </td>
                     </tr>
                   )
@@ -284,10 +318,11 @@ export default function Riwayat() {
       {!error && (
         <p className="m-0 text-[13px] leading-normal text-teks-redup">
           Total masuk dan total keluar tidak menghitung transaksi berstatus Perlu dicek atau Dibatalkan. Transaksi Perlu dicek
-          menunggu konfirmasi owner lewat WhatsApp, dan transaksi yang salah ditandai Dibatalkan, tidak dihapus. Unduh Excel dan Unduh CSV
+          menunggu diperiksa: tekan Periksa untuk membetulkan nominal dan kategori lalu menyetujuinya, atau menghapusnya bila salah. Unduh Excel dan Unduh CSV
           mengunduh semua baris yang cocok dengan filter, bukan hanya halaman ini.
         </p>
       )}
+      {diperiksa && <ModalPeriksaTransaksi transaksi={diperiksa} onTutup={tutupPeriksa} onSelesai={selesaiPeriksa} />}
     </>
   )
 }

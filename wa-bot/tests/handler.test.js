@@ -114,3 +114,44 @@ test('supports /excel, /insight, and /sheet commands', async () => {
   assert.equal(sh.action, 'reply_text')
   assert.match(sh.text, /docs\.google\.com/)
 })
+
+test('pesan tanpa nominal dibalas tetapi tidak disimpan ke database', async () => {
+  const { createMessageHandler } = await import('../src/handler.js')
+  const calls = []
+  const apiClient = {
+    async parseChat(pesan) {
+      return {
+        transaksi: [{ pesan_asli: pesan, jenis: 'keluar', kategori: 'Lainnya', nominal: 0, status: 'perlu_dicek' }],
+        balasan_wa: 'Perlu konfirmasi: ...',
+      }
+    },
+    async saveBatch(rows) {
+      calls.push(rows.length)
+      return rows
+    },
+  }
+  const handle = createMessageHandler({ config: { allowedNumbers: new Set(), rateLimitPerMin: 15 }, apiClient })
+  const hasil = await handle({ from: '6281@c.us', type: 'chat', isGroupMsg: false, fromMe: false, body: 'halo' })
+  assert.equal(hasil.action, 'reply_text')
+  assert.match(hasil.text, /belum dicatat karena nominalnya tidak terbaca/)
+  assert.equal(calls.length, 0)
+})
+
+test('baris perlu dicek disimpan dan pengirim diarahkan ke dashboard', async () => {
+  const { createMessageHandler } = await import('../src/handler.js')
+  const apiClient = {
+    async parseChat(pesan) {
+      return {
+        transaksi: [{ pesan_asli: pesan, jenis: 'keluar', kategori: 'Bahan baku', nominal: 320, status: 'perlu_dicek' }],
+        balasan_wa: 'Perlu konfirmasi: ...',
+      }
+    },
+    async saveBatch(rows) {
+      return rows
+    },
+  }
+  const handle = createMessageHandler({ config: { allowedNumbers: new Set(), rateLimitPerMin: 15 }, apiClient })
+  const hasil = await handle({ from: '6281@c.us', type: 'chat', isGroupMsg: false, fromMe: false, body: 'beli pewarna 320' })
+  assert.match(hasil.text, /Tersimpan ke database: 1 baris/)
+  assert.match(hasil.text, /Riwayat, tombol Periksa/)
+})
