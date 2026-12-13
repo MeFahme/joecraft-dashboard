@@ -93,7 +93,7 @@ function waktuSekarangWITA() {
 }
 
 /**
- * Menormalkan baris data dari MySQL agar format tanggal, nominal, dan ID/nomor sinkron dengan frontend
+ * Menormalkan baris data dari PostgreSQL agar format tanggal, nominal, dan ID/nomor sinkron dengan frontend
  */
 function formatBarisTransaksi(row) {
   const tgl =

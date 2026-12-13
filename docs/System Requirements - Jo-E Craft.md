@@ -13,7 +13,7 @@ Sistem Manajemen Keuangan dan Proyeksi Biaya Jo-E Craft adalah aplikasi berbasis
 ### **1.3 Karakteristik Pengguna**
 
 * **Pemilik Usaha (Owner):** Mengirimkan catatan transaksi harian melalui pesan WhatsApp, memverifikasi transaksi yang meragukan, memantau saldo serta arus kas harian, dan meninjau proyeksi anggaran belanja bulanan melalui browser ponsel maupun komputer.  
-* **Administrator Sistem:** Mengelola konfigurasi sistem, memelihara integritas basis data MySQL, serta menjalankan pembaruan komputasi proyeksi pada periode tutup buku bulanan.
+* **Administrator Sistem:** Mengelola konfigurasi sistem, memelihara integritas basis data PostgreSQL, serta menjalankan pembaruan komputasi proyeksi pada periode tutup buku bulanan.
 
 ## **2\. Deskripsi Umum Sistem**
 
@@ -26,25 +26,26 @@ Sistem beroperasi sebagai aplikasi terintegrasi yang terdiri dari empat komponen
 1. Antarmuka Pesan Instan WhatsApp sebagai kanal input transaksi harian dan balasan konfirmasi.  
 2. Layanan Pemrosesan Bahasa Alami dan AI Generatif berbasis FastAPI untuk ekstraksi entitas teks, pembuatan pertanyaan klarifikasi, dan penyusunan saran keuangan naratif.  
 3. Layanan Backend Gateway berbasis Node.js dan Express sebagai pengatur alur data dan penyedia REST API bagi aplikasi web.  
-4. Basis Data Relasional MySQL sebagai penyimpanan data terpusat dan aplikasi antarmuka web responsif berbasis React.
+4. Basis Data Relasional PostgreSQL sebagai penyimpanan data terpusat dan aplikasi antarmuka web responsif berbasis React.
 
 ### **2.2 Alur Operasional Sistem**
 
 5. Pengguna mengirimkan pesan transaksi dalam bahasa Indonesia sehari-hari ke nomor WhatsApp sistem.  
 6. Layanan pemrosesan teks mengekstrak pesan menjadi entitas transaksi terstruktur. Apabila informasi pada pesan tidak lengkap atau ambigu, sistem menandai transaksi sebagai perlu\_dicek dan mengirimkan balasan klarifikasi yang dihasilkan oleh layanan AI generatif.  
-7. Data transaksi disimpan ke dalam basis data MySQL dan secara otomatis memperbarui ringkasan saldo kas serta grafik arus kas pada dasbor web.  
-8. Pada periode tutup buku bulanan, modul analitik memproses data historis dari MySQL untuk menghitung proyeksi pengeluaran dan daftar kebutuhan bahan baku bulan berikutnya, lalu menyimpan hasilnya ke tabel prediksi.  
+7. Data transaksi disimpan ke dalam basis data PostgreSQL dan secara otomatis memperbarui ringkasan saldo kas serta grafik arus kas pada dasbor web.  
+8. Pada periode tutup buku bulanan, modul analitik memproses data historis dari PostgreSQL untuk menghitung proyeksi pengeluaran dan daftar kebutuhan bahan baku bulan berikutnya, lalu menyimpan hasilnya ke berkas prediksi (`prediksi.json`) yang dibaca oleh backend.  
 9. Aplikasi web menampilkan visualisasi hasil proyeksi tersebut bersamaan dengan ringkasan rekomendasi keuangan naratif yang disusun oleh layanan AI generatif.
 
-### **2.3 Entitas Basis Data (MySQL)**
+### **2.3 Entitas Basis Data (PostgreSQL)**
 
-Basis data relasional MySQL menyimpan data operasional dan analitik dalam lima tabel utama:
+Basis data relasional PostgreSQL menyimpan data operasional dan analitik dalam empat tabel utama:
 
-* **transaksi:** Menyimpan seluruh catatan pemasukan dan pengeluaran harian beserta status validasi, kategori, metode bayar, serta atribut sumber dan peruntukan dana.  
+* **transactions:** Menyimpan seluruh catatan pemasukan dan pengeluaran harian beserta status validasi, kategori, metode bayar, serta atribut sumber dan peruntukan dana.  
 * **riwayat\_bahan\_baku:** Menyimpan histori harga satuan dan kuantitas pembelian untuk dua belas jenis bahan baku utama kriya.  
-* **omzet\_riil\_2025\_2026:** Menyimpan data rekapitulasi omzet historis usaha sebagai acuan tren musiman.  
-* **konfigurasi:** Menyimpan parameter operasional sistem dan pengaturan siklus tutup buku.  
-* **prediksi:** Menyimpan hasil kalkulasi estimasi pengeluaran bulanan, batas rentang aman, rincian per kategori, proyeksi belanja bahan baku, dan catatan analisis otomatis.
+* **konfigurasi:** Menyimpan parameter operasional sistem, seperti saldo awal kas.  
+* **pengguna:** Menyimpan akun yang berhak masuk ke dasbor, dengan kata sandi yang disimpan dalam bentuk hash.
+
+Hasil proyeksi bulanan (estimasi pengeluaran, batas rentang aman, rincian per kategori, proyeksi belanja bahan baku, dan catatan analisis otomatis) tidak disimpan di tabel, melainkan dalam berkas `prediksi.json` yang dihasilkan modul analitik setiap akhir bulan dan dibaca oleh backend.
 
 ## **3\. Kebutuhan Fungsional**
 
@@ -87,7 +88,7 @@ Basis data relasional MySQL menyimpan data operasional dan analitik dalam lima t
 | NFR-03 | Kemudahan Penggunaan | Antarmuka pengguna tidak menampilkan pengaturan parameter statistik yang rumit; seluruh proses pembersihan anomali dan kalibrasi proyeksi berjalan otomatis di latar belakang. |
 | NFR-04 | Umpan Balik Sistem | Setiap interaksi pengguna pada aplikasi web wajib menampilkan indikator status yang jelas untuk kondisi sedang memproses, berhasil disimpan, terjadi kesalahan jaringan, maupun data kosong. |
 | NFR-05 | Konsistensi Matematis Proyeksi | Jumlah nominal rincian lima kategori pengeluaran harus selalu sama dengan nilai total estimasi utama, serta memenuhi urutan batas bawah lebih kecil dari estimasi utama dan estimasi utama lebih kecil dari batas atas. |
-| NFR-06 | Ketahanan Terhadap Gangguan Eksternal | Kegagalan koneksi pada layanan AI generatif tidak boleh menghambat pencatatan transaksi dasar ke MySQL maupun penampilan angka statistik utama pada dasbor. |
+| NFR-06 | Ketahanan Terhadap Gangguan Eksternal | Kegagalan koneksi pada layanan AI generatif tidak boleh menghambat pencatatan transaksi dasar ke PostgreSQL maupun penampilan angka statistik utama pada dasbor. |
 | NFR-07 | Kinerja dan Siklus Pemrosesan | Ekstraksi pesan WhatsApp dan pembaruan ringkasan kas berjalan secara waktu nyata setiap ada transaksi baru, sedangkan komputasi ulang proyeksi dijalankan secara terjadwal pada akhir periode tutup buku atau melalui pemicu sinkronisasi. |
 
 ## **5\. Kebutuhan Antarmuka Eksternal**
@@ -101,7 +102,7 @@ Antarmuka pengguna berupa aplikasi web responsif berbasis React yang mencakup em
 * **WhatsApp Cloud API:** Antarmuka webhook untuk menerima pesan teks masuk dari pengguna dan mengirimkan balasan konfirmasi maupun klarifikasi transaksi.  
 * **Layanan Pemrosesan Teks dan AI Generatif (FastAPI):** Layanan REST API daring untuk melakukan ekstraksi entitas transaksi, menghasilkan balasan klarifikasi pesan ambigu, dan menyusun ringkasan saran keuangan naratif.  
 * **Layanan Backend Gateway (Node.js & Express):** Layanan REST API perantara yang mengelola logika bisnis, menghitung ringkasan kas waktu nyata, serta menghubungkan aplikasi web dan layanan AI dengan basis data.  
-* **Basis Data Relasional MySQL:** Sistem manajemen basis data untuk penyimpanan persisten catatan transaksi, histori bahan baku, konfigurasi, dan hasil proyeksi bulanan.
+* **Basis Data Relasional PostgreSQL:** Sistem manajemen basis data untuk penyimpanan persisten catatan transaksi, histori bahan baku, konfigurasi, dan akun pengguna.
 
 ### **5.3 Antarmuka Komunikasi (Communications Interfaces)**
 
