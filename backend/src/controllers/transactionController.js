@@ -93,17 +93,21 @@ exports.updateTransaction = async (req, res) => {
   try {
     const { id } = req.params;
     // Kolom yang tidak dikirim berisi null, sehingga COALESCE mempertahankan nilai lama.
-    const { status = null, nominal = null, kategori = null, uang_dari = null, dipakai_untuk = null, keterangan = null } = req.body;
+    const { status = null, nominal = null, kategori = null, uang_dari = null, dipakai_untuk = null, keterangan = null, jenis = null } = req.body;
 
+    // Pemasukan tidak punya sumber uang maupun peruntukan, jadi keduanya dikosongkan bila jenis akhirnya "masuk".
     const query = `
-      UPDATE transactions 
+      UPDATE transactions
       SET status = COALESCE($1::status_transaksi, status),
           nominal = COALESCE($2::numeric, nominal),
           kategori = COALESCE($3::varchar, kategori),
-          uang_dari = COALESCE($4::varchar, uang_dari),
-          dipakai_untuk = COALESCE($5::varchar, dipakai_untuk),
+          jenis = COALESCE($7::jenis_transaksi, jenis),
+          uang_dari = CASE WHEN COALESCE($7::jenis_transaksi, jenis) = 'masuk' THEN NULL
+                           ELSE COALESCE($4::varchar, uang_dari) END,
+          dipakai_untuk = CASE WHEN COALESCE($7::jenis_transaksi, jenis) = 'masuk' THEN NULL
+                               ELSE COALESCE($5::varchar, dipakai_untuk) END,
           keterangan = COALESCE($6::text, keterangan)
-      WHERE id = $7::int
+      WHERE id = $8::int
     `;
 
     const result = await db.query(query, [
@@ -113,6 +117,7 @@ exports.updateTransaction = async (req, res) => {
       uang_dari,
       dipakai_untuk,
       keterangan,
+      jenis,
       id,
     ]);
 

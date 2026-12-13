@@ -24,6 +24,7 @@ function Isian({ id, label, bantuan, children }) {
  */
 export default function ModalPeriksaTransaksi({ transaksi: t, onTutup, onSelesai }) {
   const [form, setForm] = useState(() => ({
+    jenis: t.jenis ?? 'keluar',
     keterangan: t.keterangan ?? '',
     kategori: t.kategori ?? 'Lainnya',
     nominal: t.nominal > 0 ? String(t.nominal) : '',
@@ -47,7 +48,7 @@ export default function ModalPeriksaTransaksi({ transaksi: t, onTutup, onSelesai
   const ubah = (kunci, nilai) => setForm((f) => ({ ...f, [kunci]: nilai }))
   const nilaiNominal = Number(form.nominal)
   const nominalSah = Number.isFinite(nilaiNominal) && nilaiNominal > 0
-  const keluar = t.jenis === 'keluar'
+  const keluar = form.jenis === 'keluar'
   const kategoriPilihan = KATEGORI.includes(form.kategori) ? KATEGORI : [form.kategori, ...KATEGORI]
 
   const jalankan = async (kerja, pesanSukses) => {
@@ -67,6 +68,7 @@ export default function ModalPeriksaTransaksi({ transaksi: t, onTutup, onSelesai
     if (!nominalSah) return
     const perubahan = {
       status: 'tercatat',
+      ...(form.jenis !== t.jenis ? { jenis: form.jenis } : {}),
       nominal: nilaiNominal,
       kategori: form.kategori,
       keterangan: form.keterangan.trim(),
@@ -105,6 +107,12 @@ export default function ModalPeriksaTransaksi({ transaksi: t, onTutup, onSelesai
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-3.5">
+          <Isian id="periksa-jenis" label="Jenis catatan" bantuan={form.jenis !== t.jenis ? 'Jenis diubah dari bacaan bot. Periksa kategori dan sumber uangnya.' : undefined}>
+            <select id="periksa-jenis" value={form.jenis} onChange={(e) => ubah('jenis', e.target.value)} className={KOTAK}>
+              <option value="keluar">Pengeluaran (uang keluar)</option>
+              <option value="masuk">Pemasukan (uang masuk)</option>
+            </select>
+          </Isian>
           <Isian
             id="periksa-nominal"
             label="Nominal (Rp)"
@@ -137,6 +145,13 @@ export default function ModalPeriksaTransaksi({ transaksi: t, onTutup, onSelesai
               ))}
             </select>
           </Isian>
+
+          {keluar && form.kategori === 'Penjualan' && (
+            <Pemberitahuan jenis="galat">Kategori Penjualan biasanya untuk pemasukan. Pastikan kategori pengeluaran ini sudah benar.</Pemberitahuan>
+          )}
+          {!keluar && form.kategori !== 'Penjualan' && (
+            <Pemberitahuan jenis="galat">Pemasukan biasanya berkategori Penjualan. Pastikan kategorinya sudah benar.</Pemberitahuan>
+          )}
 
           {keluar && (
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">

@@ -79,14 +79,23 @@ const transaksiBaru = Joi.object({
   bacaan_bot: teksOpsional(1000).label('Bacaan bot'),
 });
 
+// Mengubah jenis ke "keluar" wajib menyertakan uang_dari dan dipakai_untuk. Mengubah ke "masuk" mengosongkan keduanya.
 const transaksiUbah = Joi.object({
   status: Joi.string().valid(...STATUS).label('Status'),
+  jenis: Joi.string().valid(...JENIS).label('Jenis'),
   nominal: nominal.label('Nominal'),
   kategori: Joi.string().trim().max(50).label('Kategori'),
   uang_dari: Joi.string().valid(...UANG_DARI).label('Uang dari'),
   dipakai_untuk: Joi.string().valid(...DIPAKAI_UNTUK).label('Dipakai untuk'),
   keterangan: Joi.string().trim().max(255).allow('').label('Keterangan'),
-}).min(1);
+})
+  .when(Joi.object({ jenis: Joi.valid('keluar').required() }).unknown(), {
+    then: Joi.object({
+      uang_dari: Joi.required(),
+      dipakai_untuk: Joi.required(),
+    }),
+  })
+  .min(1);
 
 // Kiriman bot WhatsApp: hanya bentuk luarnya yang diperiksa di sini. Isi tiap baris dirapikan oleh utils/batch.js.
 const transaksiBatch = Joi.object({

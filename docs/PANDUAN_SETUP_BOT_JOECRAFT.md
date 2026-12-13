@@ -144,7 +144,7 @@ Dari HP lain (nomor owner/tester), kirim pesan berikut ke nomor bot **`+62 821-8
 | `/excel` | Bot mengirim langsung file **Excel (`.xlsx`) rapi** (2 sheet: `Transaksi` & `Ringkasan`) di chat WA |
 | `/sheet` | Bot mengirim link Google Sheets bila `GOOGLE_SHEETS_URL` diisi di `wa-bot/.env`; jika tidak, bot menyarankan `/excel` |
 
-> **Pesan yang tidak lengkap:** kalau nominal terbaca nol (misalnya hanya `halo`), bot membalas tetapi **tidak menyimpan** apa pun. Kalau nominalnya ada tetapi datanya meragukan (misalnya `bayar tadi 75`), catatan tetap disimpan dengan status **Perlu dicek**. Pemilik memperbaikinya di dashboard: buka **Riwayat**, tekan **Periksa** pada baris itu, betulkan nominal dan kategori, lalu **Setujui** (atau **Hapus** bila catatannya salah). Baris Perlu dicek tidak dihitung di laporan sampai disetujui. Membalas pertanyaan bot dengan pesan baru (misalnya `320rb`) membuat catatan **baru**, tidak memperbaiki catatan sebelumnya.
+> **Pesan yang tidak lengkap:** kalau nominal terbaca nol (misalnya hanya `halo`), bot membalas tetapi **tidak menyimpan** apa pun. Kalau nominalnya ada tetapi datanya meragukan (misalnya `bayar tadi 75`), catatan tetap disimpan dengan status **Perlu dicek**. Pemilik memperbaikinya di dashboard: buka **Riwayat**, tekan **Periksa** pada baris itu, betulkan jenis (masuk atau keluar), nominal, kategori, dan sumber uang, lalu **Setujui** (atau **Hapus** bila catatannya salah). Baris Perlu dicek tidak dihitung di laporan sampai disetujui. Membalas pertanyaan bot dengan pesan baru (misalnya `320rb`) membuat catatan **baru**, tidak memperbaiki catatan sebelumnya.
 
 ---
 
