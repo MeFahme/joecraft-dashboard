@@ -4,7 +4,9 @@
 
 const { bulanBerikut } = require('./forecast');
 
-const TTL_BERHASIL = 10 * 60 * 1000; // 10 menit
+// Kunci cache memuat angka bulan itu, jadi saran otomatis dibuat ulang bila datanya berubah.
+const TTL_GEMINI = 6 * 60 * 60 * 1000; // 6 jam: jawaban Gemini mahal (kuota), simpan lama
+const TTL_CADANGAN = 5 * 60 * 1000; // 5 menit: jawaban aturan murah, dan Gemini perlu dicoba lagi
 const TTL_GAGAL = 30 * 1000; // jangan menekan layanan yang sedang bermasalah
 const cache = new Map(); // kunci (isi permintaan) -> { sampai, hasil }
 const berjalan = new Map(); // kunci -> Promise, supaya permintaan kembar yang bersamaan hanya memanggil AI sekali
@@ -88,7 +90,7 @@ async function panggilAi(k, { url, kunci, batasMs, sekarang, fetchFn }) {
   } catch (e) {
     hasil = { data: null, alasan: e.name === 'TimeoutError' ? 'layanan AI terlalu lama menjawab' : 'layanan AI tidak bisa dihubungi' };
   }
-  cache.set(k, { sampai: sekarang() + (hasil.data ? TTL_BERHASIL : TTL_GAGAL), hasil });
+  cache.set(k, { sampai: sekarang() + (!hasil.data ? TTL_GAGAL : hasil.data.sumber_generasi === 'gemini' ? TTL_GEMINI : TTL_CADANGAN), hasil });
   if (cache.size > 50) cache.delete(cache.keys().next().value);
   return hasil;
 }

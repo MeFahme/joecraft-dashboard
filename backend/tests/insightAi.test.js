@@ -62,3 +62,17 @@ test('mintaInsight: permintaan kembar yang bersamaan hanya memanggil AI sekali',
   assert.equal(n, 1);
   assert.equal(a.data.ringkasan, b.data.ringkasan);
 });
+
+test('mintaInsight: jawaban Gemini disimpan 6 jam, jawaban cadangan hanya 5 menit', async () => {
+  _cache.clear();
+  let t = 0, n = 0;
+  const gemini = async () => { n++; return balas(200, ok)(); };
+  const cadangan = async () => { n++; return balas(200, { ...ok, sumber_generasi: 'fallback_rule' })(); };
+  const o = (fetchFn) => ({ url: 'http://ai', kunci: 'k', sekarang: () => t, fetchFn });
+  await mintaInsight({ k: 'g' }, o(gemini)); t = 5 * 3600 * 1000; await mintaInsight({ k: 'g' }, o(gemini));
+  assert.equal(n, 1); // masih di cache setelah 5 jam
+  t = 7 * 3600 * 1000; await mintaInsight({ k: 'g' }, o(gemini));
+  assert.equal(n, 2);
+  t = 0; await mintaInsight({ k: 'c' }, o(cadangan)); t = 6 * 60 * 1000; await mintaInsight({ k: 'c' }, o(cadangan));
+  assert.equal(n, 4); // cadangan kedaluwarsa setelah 5 menit
+});

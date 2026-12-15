@@ -55,6 +55,10 @@ class GenerativeService:
             api_key=self.settings.gemini_api_key,
             base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
             timeout=self.settings.gemini_timeout_seconds,
+            # Tanpa pengulangan otomatis: saat Gemini 429/timeout, SDK bawaan menunggu (bisa puluhan
+            # detik, mengikuti "retry in ..." dari Google) lalu mengulang sampai 2 kali. Pemanggil
+            # (backend) sudah menyerah sebelum itu selesai, sehingga jawaban cadangan tak pernah sampai.
+            max_retries=0,
         )
 
     def generate_clarification(
