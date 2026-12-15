@@ -56,3 +56,15 @@ CREATE TABLE IF NOT EXISTS pengguna (
   password_hash VARCHAR(100) NOT NULL,
   dibuat_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Saran keuangan yang sudah dibuat AI, disimpan agar tidak dibuat ulang untuk data yang sama.
+CREATE TABLE IF NOT EXISTS insight_ai (
+  id SERIAL PRIMARY KEY,
+  periode CHAR(7) NOT NULL,              -- bulan yang diringkas, YYYY-MM
+  sidik CHAR(64) NOT NULL,               -- SHA-256 dari angka yang dikirim ke AI; berubah bila datanya berubah
+  hasil JSONB NOT NULL,                  -- ringkasan, saran, peringatan
+  sumber_generasi VARCHAR(20) NOT NULL,  -- 'gemini' atau 'fallback_rule'
+  dibuat_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT insight_ai_unik UNIQUE (periode, sidik)
+);
+CREATE INDEX IF NOT EXISTS idx_insight_ai_periode ON insight_ai (periode, dibuat_pada DESC);
