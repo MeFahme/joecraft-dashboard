@@ -138,6 +138,7 @@ export default function Estimasi() {
                 <Legenda item={LEGENDA_BULANAN} />
               </div>
               <GrafikBulanan
+                bulan={data.bulan}
                 realisasi={data.realisasi}
                 berjalan={data.berjalan}
                 estimasi={{ total: data.total, rendah: data.rendah, tinggi: data.tinggi }}
