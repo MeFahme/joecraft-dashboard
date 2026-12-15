@@ -7,6 +7,7 @@ Dua fungsi generatif khusus sesuai checklist Gen AI:
 from __future__ import annotations
 
 import json
+import time
 import logging
 from typing import Any
 
@@ -41,10 +42,40 @@ def _format_rp(val: int) -> str:
     return "Rp" + f"{int(val):,}".replace(",", ".")
 
 
+# Model yang baru saja gagal (kuota habis, server sibuk, dll.) dilewati sebentar supaya permintaan
+# berikutnya tidak membuang waktu di model yang sama. Dipakai bersama oleh semua instance.
+JEDA_MODEL_GAGAL_DETIK = 60
+_model_gagal_sampai: dict[str, float] = {}
+
+
 class GenerativeService:
     def __init__(self, settings: Settings, client: Any | None = None) -> None:
         self.settings = settings
         self._injected_client = client
+
+    def _daftar_model(self) -> list[str]:
+        """GEMINI_MODEL boleh berisi beberapa model dipisah koma, dicoba berurutan."""
+        daftar = [m.strip() for m in self.settings.gemini_model.split(",") if m.strip()]
+        return daftar or ["gemini-flash-latest"]
+
+    def _panggil_model(self, client: Any, **kwargs: Any) -> Any:
+        """Coba model satu per satu sampai ada yang menjawab. Semua gagal -> galat terakhir dilempar."""
+        daftar = self._daftar_model()
+        sekarang = time.monotonic()
+        # Model yang sedang dalam jeda diurutkan ke belakang, tapi tetap dicoba bila tak ada pilihan lain.
+        daftar = sorted(daftar, key=lambda m: _model_gagal_sampai.get(m, 0.0) > sekarang)
+        galat_terakhir: Exception | None = None
+        for model in daftar:
+            try:
+                resp = client.chat.completions.create(model=model, **kwargs)
+                _model_gagal_sampai.pop(model, None)
+                return resp
+            except Exception as exc:  # noqa: BLE001 - semua galat API berarti coba model berikutnya
+                galat_terakhir = exc
+                _model_gagal_sampai[model] = time.monotonic() + JEDA_MODEL_GAGAL_DETIK
+                logger.warning("Model %s gagal, mencoba model berikutnya bila ada: %s", model, exc)
+        assert galat_terakhir is not None
+        raise galat_terakhir
 
     def _get_client(self) -> Any | None:
         if self._injected_client is not None:
@@ -83,8 +114,8 @@ class GenerativeService:
             "Tulis pertanyaan klarifikasi singkat (maks 2 kalimat) untuk owner."
         )
         try:
-            resp = client.chat.completions.create(
-                model=self.settings.gemini_model,
+            resp = self._panggil_model(
+                client,
                 messages=[
                     {"role": "system", "content": CLARIFICATION_SYSTEM_PROMPT},
                     {"role": "user", "content": user_prompt},
@@ -166,8 +197,8 @@ class GenerativeService:
             )
 
         try:
-            resp = client.chat.completions.create(
-                model=self.settings.gemini_model,
+            resp = self._panggil_model(
+                client,
                 messages=[
                     {"role": "system", "content": INSIGHT_SYSTEM_PROMPT},
                     {"role": "user", "content": json.dumps(safe_payload, ensure_ascii=False)},
