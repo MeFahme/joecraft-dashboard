@@ -56,6 +56,15 @@ export function namaBulan(ym) {
   return `${BULAN_PANJANG[m - 1]} ${y}`
 }
 
+/** "2026-12" -> "Des" */
+export const bulanPendek = (ym) => BULAN_PENDEK[Number(ym.split('-')[1]) - 1]
+
+/** "2027-01" -> "2026-12" */
+export function bulanSebelum(ym) {
+  const [y, m] = ym.split('-').map(Number)
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
+}
+
 /** "2026-11-09" -> "9 November 2026" */
 export function tanggalPanjang(iso) {
   const { y, m, d } = pecahTanggal(iso)

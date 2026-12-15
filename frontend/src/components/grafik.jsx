@@ -2,7 +2,7 @@
 // pengeluaran abu gelap, bukan merah merek.
 
 import { Bar, BarChart, Cell, LabelList, Pie, PieChart, ResponsiveContainer, XAxis, YAxis } from 'recharts'
-import { juta, juta1, ribu } from '../lib/format'
+import { bulanPendek, bulanSebelum, juta, juta1, ribu } from '../lib/format'
 import { WARNA_KELUAR, WARNA_MASUK } from './legenda'
 
 const WARNA_SUMBU = '#CFCFCB'
@@ -133,11 +133,13 @@ function TickBulan({ x, y, payload }) {
   )
 }
 
-export function GrafikBulanan({ realisasi, berjalan, estimasi }) {
+// bulan = bulan yang diperkirakan (YYYY-MM). Bulan berjalan selalu satu bulan sebelumnya,
+// jadi label dua batang terakhir ikut tanggal acuan dan tidak tertulis tetap.
+export function GrafikBulanan({ bulan, realisasi, berjalan, estimasi }) {
   const data = [
     ...realisasi.map((r) => ({ label: r.bulan, nilai: r.nilai, jenis: 'realisasi' })),
-    { label: 'Nov (berjalan)', nilai: berjalan, jenis: 'berjalan' },
-    { label: 'Des (estimasi)', nilai: estimasi.total, rendah: estimasi.rendah, tinggi: estimasi.tinggi, jenis: 'estimasi' },
+    { label: `${bulanPendek(bulanSebelum(bulan))} (berjalan)`, nilai: berjalan, jenis: 'berjalan' },
+    { label: `${bulanPendek(bulan)} (estimasi)`, nilai: estimasi.total, rendah: estimasi.rendah, tinggi: estimasi.tinggi, jenis: 'estimasi' },
   ]
 
   const labelNilai = (props) => {
