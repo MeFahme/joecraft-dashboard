@@ -161,12 +161,18 @@ Sudah ada:
 - Data contoh dari dataset mockup tim
 - Bot WhatsApp tersambung ke backend Express dan PostgreSQL (simpan transaksi, `/rekap`, `/insight`, `/excel`)
 - Halaman Riwayat: tombol **Periksa** pada transaksi Perlu dicek untuk membetulkan jenis (masuk atau keluar), nominal, kategori, dan sumber uang lalu menyetujuinya, atau menghapusnya
+- Halaman Estimasi memakai hasil model tim DS (`ds-pipeline/prediksi.json`) bila berlaku untuk bulan yang dibutuhkan, dengan cadangan rata-rata sederhana dan label sumbernya
+- Kartu **Saran keuangan** di Dashboard (ringkasan dan saran dari ai-service, Gemini bila aktif, dengan cadangan aturan; hasilnya disimpan di tabel `insight_ai`)
+- Sudah di-deploy: frontend di Vercel, backend dan ai-service di Render, database di Neon (HTTPS dari layanan masing-masing)
+- Bot WhatsApp sudah diuji dengan nomor sungguhan dan Gemini, termasuk alur Perlu dicek lalu Periksa di dashboard
 
 Belum ada:
+- Bot WhatsApp yang berjalan terus-menerus tanpa komputer. OpenWA membutuhkan Chrome dan sesi WhatsApp di komputer yang menyala, sehingga belum bisa di-deploy ke layanan gratis. Rencana: pindah ke WhatsApp Cloud API resmi (Meta)
+- Pembaruan otomatis model prediksi. `prediksi.json` dibuat manual dengan `forecast_pipeline.py` setiap akhir bulan, dan sementara baru berisi Desember 2026
 - Atur ulang kata sandi otomatis lewat email. Kalau lupa, kata sandi baru dibuat tim pengembang dengan `scripts/buat_pengguna.js`
-- HTTPS. Sebelum dipublikasikan, pasang backend di belakang HTTPS agar token dan kata sandi tidak terkirim polos
-- Uji bot WhatsApp dengan nomor sungguhan dan kunci Gemini, serta model prediksi final
-- Deploy
+- Pencatatan transaksi dari dashboard. Pencatatan hanya lewat bot WhatsApp (komponen Catat Cepat dari kerja tim ada di `frontend/src/components/ModalCatatCepat.jsx`, tetapi belum dipasang dan belum tersambung ke backend Express)
+- Uji dengan pemilik UMKM sungguhan (dijadwalkan 24 sampai 31 Desember 2026)
+- `backend-flask/` adalah versi lama dari kerja tim AI dan tidak dipakai; arsitektur yang berjalan adalah Express, PostgreSQL, dan FastAPI (ai-service)
 
 ## Tim
 
