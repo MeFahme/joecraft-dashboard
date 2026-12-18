@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 
-const { wajibMasuk } = require('../middleware/auth');
+const { wajibMasuk, wajibKunciBot } = require('../middleware/auth');
 const batasLogin = require('../middleware/batasLogin');
 const { validasi, skema } = require('../validation/skema');
-const { login, gantiPassword } = require('../controllers/authController');
+const { login, gantiPassword, resetPasswordBot } = require('../controllers/authController');
 const { getSummary } = require('../controllers/summaryController');
 const { getForecast } = require('../controllers/forecastController');
 const { getInsight } = require('../controllers/insightController');
@@ -19,6 +19,8 @@ const {
 
 // Login terbuka. Semua rute di bawah baris router.use(wajibMasuk) butuh login.
 router.post('/login', batasLogin.periksa, validasi(skema.login), login);
+// Reset kata sandi lewat bot WhatsApp: hanya dengan kunci bot, tanpa login.
+router.post('/bot/reset-password', wajibKunciBot, resetPasswordBot);
 router.use(wajibMasuk);
 
 router.put('/password', batasLogin.periksa, validasi(skema.gantiPassword), gantiPassword);

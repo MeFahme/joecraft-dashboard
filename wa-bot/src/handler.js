@@ -67,7 +67,23 @@ export function createMessageHandler({ config, apiClient, rateLimiter }) {
           '• /rekap — ringkasan kas bulan ini\n' +
           '• /insight — saran keuangan AI\n' +
           '• /excel — kirim file Excel (.xlsx) rapi\n' +
-          '• /sheet — link Google Sheets',
+          '• /sheet — link Google Sheets\n' +
+          '• /lupapassword — buat kata sandi sementara untuk masuk dashboard',
+      }
+    }
+
+    if (cmd === '/lupapassword' || cmd === '/lupa' || cmd === '/resetpassword' || cmd === '/reset') {
+      try {
+        const r = await apiClient.resetPassword()
+        return {
+          action: 'reply_text',
+          text:
+            `Kata sandi sementara untuk dashboard:\n\n${r.passwordSementara}\n\n` +
+            `Email masuk: ${r.email}\n` +
+            'Setelah berhasil masuk, segera ganti di menu Pengaturan. Hapus pesan ini dari chat setelah dipakai.',
+        }
+      } catch (err) {
+        return { action: 'reply_text', text: `Kata sandi belum bisa direset: ${err.message}` }
       }
     }
 

@@ -36,4 +36,17 @@ function wajibMasuk(req, res, next) {
   }
 }
 
-module.exports = { wajibMasuk };
+/**
+ * Khusus rute yang hanya boleh dipanggil bot (mis. reset kata sandi): wajib x-api-key = BOT_API_KEY.
+ * Token login dashboard tidak berlaku di sini. Kalau BOT_API_KEY kosong, rute ini mati.
+ */
+function wajibKunciBot(req, res, next) {
+  const kunciBot = process.env.BOT_API_KEY;
+  const kirimKunci = req.get('x-api-key');
+  if (!kunciBot || !kirimKunci || !sama(kirimKunci, kunciBot)) {
+    return res.status(401).json({ status: 'error', message: 'Kunci bot tidak valid.' });
+  }
+  return next();
+}
+
+module.exports = { wajibMasuk, wajibKunciBot };

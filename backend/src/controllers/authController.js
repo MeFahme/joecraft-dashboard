@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const batasLogin = require('../middleware/batasLogin');
@@ -53,6 +54,47 @@ exports.gantiPassword = async (req, res) => {
     return res.status(200).json({ status: 'success', message: 'Kata sandi berhasil diganti.' });
   } catch (error) {
     console.error('Error ganti password:', error);
+    return res.status(500).json({ status: 'error', message: 'Terjadi kesalahan pada server' });
+  }
+};
+
+// Huruf dan angka tanpa karakter yang mudah tertukar (0/O, 1/l/I), supaya mudah diketik dari chat.
+const HURUF_SANDI = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function buatSandiSementara(panjang = 12) {
+  return Array.from({ length: panjang }, () => HURUF_SANDI[crypto.randomInt(HURUF_SANDI.length)]).join('');
+}
+
+// Batas: 3 reset per jam, supaya kunci bot yang bocor atau pesan berulang tidak terus mengganti sandi.
+const BATAS_RESET = 3;
+const JENDELA_RESET_MS = 60 * 60 * 1000;
+let waktuReset = [];
+exports._ulangiBatasReset = () => { waktuReset = []; };
+
+// POST /api/v1/bot/reset-password  (hanya x-api-key bot)  ->  { email, passwordSementara }
+// Mereset akun pemilik (OWNER_EMAIL). Pemanggilnya, bot WhatsApp, sudah menyaring nomor pengirim lewat daftar izin.
+exports.resetPasswordBot = async (req, res) => {
+  try {
+    const email = String(process.env.OWNER_EMAIL || '').trim().toLowerCase();
+    if (!email) {
+      return res.status(503).json({ status: 'error', message: 'OWNER_EMAIL belum diisi di server, reset lewat WhatsApp belum aktif.' });
+    }
+    const sekarang = Date.now();
+    waktuReset = waktuReset.filter((t) => sekarang - t < JENDELA_RESET_MS);
+    if (waktuReset.length >= BATAS_RESET) {
+      return res.status(429).json({ status: 'error', message: 'Terlalu sering reset kata sandi. Coba lagi satu jam lagi, atau hubungi tim pengembang.' });
+    }
+
+    const sandi = buatSandiSementara();
+    const { rowCount } = await db.query('UPDATE pengguna SET password_hash = $1 WHERE email = $2', [await bcrypt.hash(sandi, 12), email]);
+    if (!rowCount) {
+      return res.status(404).json({ status: 'error', message: `Akun ${email} belum ada. Buat dulu dengan scripts/buat_pengguna.js.` });
+    }
+
+    waktuReset.push(sekarang);
+    batasLogin.hapus(req.ip);
+    return res.status(200).json({ status: 'success', data: { email, passwordSementara: sandi } });
+  } catch (error) {
+    console.error('Error reset password bot:', error);
     return res.status(500).json({ status: 'error', message: 'Terjadi kesalahan pada server' });
   }
 };
