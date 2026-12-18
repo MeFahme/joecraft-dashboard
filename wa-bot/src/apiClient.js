@@ -107,6 +107,15 @@ export class JoECraftApiClient {
     }
   }
 
+  async resetPassword() {
+    const res = await this._backendFetch('/bot/reset-password', { method: 'POST' })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(body.message || `Gagal mereset kata sandi (${res.status})`)
+    }
+    return body.data
+  }
+
   async getSheetsStatus() {
     return { configured: Boolean(this.config.sheetsUrl), spreadsheet_url: this.config.sheetsUrl || null }
   }

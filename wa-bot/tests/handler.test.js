@@ -155,3 +155,26 @@ test('baris perlu dicek disimpan dan pengirim diarahkan ke dashboard', async () 
   assert.match(hasil.text, /Tersimpan ke database: 1 baris/)
   assert.match(hasil.text, /Riwayat, tombol Periksa/)
 })
+
+test('/lupapassword membalas kata sandi sementara dari backend', async () => {
+  const api = { async resetPassword() { return { email: 'owner@contoh.com', passwordSementara: 'Abc234xyz567' } } }
+  const handle = createMessageHandler({ config: baseConfig, apiClient: api })
+  const out = await handle({ from: '628111111111@c.us', body: '/lupapassword', type: 'chat' })
+  assert.equal(out.action, 'reply_text')
+  assert.match(out.text, /Abc234xyz567/)
+  assert.match(out.text, /owner@contoh\.com/)
+})
+
+test('/lupa gagal -> pesan galat, bukan crash', async () => {
+  const api = { async resetPassword() { throw new Error('OWNER_EMAIL belum diisi') } }
+  const handle = createMessageHandler({ config: baseConfig, apiClient: api })
+  const out = await handle({ from: '628111111111@c.us', body: '/lupa', type: 'chat' })
+  assert.match(out.text, /belum bisa direset: OWNER_EMAIL belum diisi/)
+})
+
+test('/lupapassword dari nomor di luar daftar izin diblokir', async () => {
+  const api = { async resetPassword() { throw new Error('tidak boleh dipanggil') } }
+  const handle = createMessageHandler({ config: baseConfig, apiClient: api })
+  const out = await handle({ from: '629999999999@c.us', body: '/lupapassword', type: 'chat' })
+  assert.equal(out.action, 'blocked')
+})

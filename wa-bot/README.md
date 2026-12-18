@@ -26,6 +26,7 @@ Bridge WhatsApp berbasis **`@open-wa/wa-automate`** (scan QR Code, tanpa perlu v
 - `/insight` — saran & peringatan keuangan naratif dari Gemini AI
 - `/excel` — kirim langsung file Excel (`.xlsx`) rapi (Sheet `Transaksi` & `Ringkasan`) ke chat WA
 - `/sheet` — kirim link Google Sheets Jo-E Craft (isi `GOOGLE_SHEETS_URL` di `.env`; sinkronisasi otomatis ke Sheets ditunda)
+- `/lupapassword` — buat kata sandi sementara untuk masuk dashboard (akun pemilik, sesuai `OWNER_EMAIL` di backend; dibatasi 3 kali per jam)
 - `/help` — panduan singkat untuk owner
 
 ## Pengujian
